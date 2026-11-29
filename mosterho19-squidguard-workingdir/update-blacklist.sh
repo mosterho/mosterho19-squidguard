@@ -20,7 +20,7 @@ if [ -f blacklists.tar.gz ]; then
     sudo mv blacklists.tar.gz blacklists-backup.tar.gz
 fi
 
-sudo wget -dv --user anonymous --password anonymous@example.com ftp://ftp.ut-capitole.fr/pub/reseau/cache/squidguard_contrib/blacklists.tar.gz
+sudo wget -dv --user anonymous --password $EMAIL_ADDRESS ftp://ftp.ut-capitole.fr/pub/reseau/cache/squidguard_contrib/blacklists.tar.gz
 exitcode=$?
 
 if [ $exitcode -ne 0 ]; then

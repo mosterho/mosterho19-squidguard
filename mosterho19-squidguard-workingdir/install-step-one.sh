@@ -20,6 +20,10 @@ while true; do
         read -p "Enter your Squid Proxy hostname or IP [default: proxy.${DOMAIN_NAME}]: " input_proxy
         PROXY_HOST="${input_proxy:-proxy.${DOMAIN_NAME}}"
 
+        echo 'The FTP site used to download the blacklists allows the user to be "anonymous", so please follow netiquette and use a legitimate email address as the password.'
+        read -p "Enter your email address for downloading the latest SquidGuard blacklist [default: admin@${DOMAIN_NAME}]: " input_email
+        EMAIL_ADDRESS="${input_email:-admin@${DOMAIN_NAME}}"
+
         # Update /etc/hosts with FQDN and short hostname
         SHORT_HOST="$(hostname -s)"
         FQDN="${SHORT_HOST}.${DOMAIN_NAME}"
@@ -38,6 +42,7 @@ WPAD_HOST=${WPAD_HOST}
 WPAD_PORT=80
 PROXY_HOST=${PROXY_HOST}
 PROXY_PORT=3128
+EMAIL_ADDRESS=${EMAIL_ADDRESS}
 EOF
 
         # Safely load .env variables into the current shell
