@@ -1,6 +1,7 @@
 # Squid and Squidguard running in Docker on a Ubuntu server (version 22.04.5 LTS)
 ### I am very new to Docker, so this is very much a work in process. I have also learned a lot about bash scripting, so hopefully this will be relatively easy to install.
 ### If you've been following this repository, I think I'll finally have a stable version as of 26 October 2026. From now on I'll follow the convention regarding stable versus release, etc.
+## There are two versions of this application: The 'main' branch contains script to create a basic squidguard application server. Branch 'wpad' also contains script to create a squidguard application server, but the user's browser can use automatic proxy discovery.
 
 > "The first 90 percent of the code accounts for the first 90 percent of the development time. The remaining 10 percent of the code accounts for the other 90 percent of the development time." — Tom Cargill
 
@@ -13,6 +14,7 @@
 <li>UPDATE: 3 Nov 2026  /usr/src may not the correct place to put scripts. All references changed from /usr/src to /opt.
 <li>UPDATE: 4 Nov 2026 Changes in bash files to perform a simple git download on the Ubuntu server. References to downloading a zip file from github.com website using the green "code" button were removed.
 <li>UPDATE: 10 Nov 2026 Automatically restart the containers after system reboot using docker compose and yaml file. Updates made to several bash files to use docker compose.
+<li>UPDATE: 28 Nov 2026 Add branch 'wpad' -- change scripts to prompt for values rather than individual manually changing things like .env file, docker-compose.yml, etc. Updated so using WPAD network proxy setting "Automatically Detect Settings" button will work, rather than need "use setup scripts" or "manual proxy setup".
 <li>If you don't see any pictures in the Docker repository, try the README in the Github repository link.
 </ol>
 
