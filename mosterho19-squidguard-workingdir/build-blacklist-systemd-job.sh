@@ -1,10 +1,26 @@
 #!/bin/bash
 ######################################################################################################
-## This script will create a systemd service for updating the SquidGuard blacklist.
-##   Remember to change the Description and [Timer] sections for your needs.
+## This script will create a systemd service and timer for updating the SquidGuard blacklist.
 ######################################################################################################
 
-## step 1 create service file.
+## Prompt for schedule with defaults
+read -rp "Enter days of the week (e.g., Mon..Fri or Wed,Sat) [Wed,Sat]: " TIMER_DAYS
+TIMER_DAYS=${TIMER_DAYS:-Wed,Sat}
+
+read -rp "Enter time of day in 24-hour format (HH:MM:SS) [02:00:00]: " TIMER_TIME
+TIMER_TIME=${TIMER_TIME:-02:00:00}
+
+ON_CALENDAR="${TIMER_DAYS} *-*-* ${TIMER_TIME}"
+
+## Validate syntax before modifying system files
+if ! systemd-analyze calendar "$ON_CALENDAR" >/dev/null 2>&1; then
+    echo "Error: '$ON_CALENDAR' is not a valid systemd OnCalendar format. Exiting."
+    exit 1
+fi
+
+echo "Schedule validated: $ON_CALENDAR"
+
+## Step 1: Create service file
 sudo tee /etc/systemd/system/squidguard-update.service >/dev/null <<'EOF'
 [Unit]
 Description=Update SquidGuard Blacklist
@@ -14,29 +30,31 @@ Type=oneshot
 ExecStart=/opt/mosterho19-squidguard-workingdir/update-blacklist.sh
 EOF
 
-## step 2 create timer file.
-sudo tee /etc/systemd/system/squidguard-update.timer >/dev/null <<'EOF'
+## Step 2: Create timer file
+sudo tee /etc/systemd/system/squidguard-update.timer >/dev/null <<EOF
 [Unit]
-Description=Run SquidGuard Blacklist Update on Wednesday and Saturday at 2 AM
+Description=Run SquidGuard Blacklist Update (${ON_CALENDAR})
 
 [Timer]
-OnCalendar=Wed,Sat *-*-* 02:00:00
+OnCalendar=${ON_CALENDAR}
 Persistent=true
 
 [Install]
 WantedBy=timers.target
 EOF
 
-## step 3... you can copy/paste the following lines together in your terminal session...
-## and again in the future if you make any changes to the service or timer files.
-##      After starting the service, it will appear that the program froze; it will likely take 2 minutes for it to complete.
-##      Consider running "sudo journalctl -u squidguard-update.service" and confirm the results.
+## Step 3: Set permissions, reload systemd, and enable timer
 sudo chmod 755 /opt/mosterho19-squidguard-workingdir/*.sh
 sudo systemctl daemon-reload
 sudo systemctl enable --now squidguard-update.timer
 
-##sudo systemctl start squidguard-update.service
+echo "Service and timer successfully installed and enabled."
 
-##  Extra commands to know:
-# See when it last ran and when it runs next: systemctl list-timers squidguard-update.timer
-# Check logs with automatic timestamps: sudo journalctl -u squidguard-update.service
+## Step 4: Optional immediate run
+read -rp "Would you like to run the blacklist update now? (takes ~2 mins) [y/N]: " RUN_NOW
+if [[ "$RUN_NOW" =~ ^[Yy]$ ]]; then
+    echo "Running squidguard-update.service... Please wait, this may appear frozen for ~2 minutes."
+    sudo systemctl start squidguard-update.service
+    echo "Update complete! Recent logs:"
+    sudo journalctl -u squidguard-update.service -n 10 --no-pager
+fi

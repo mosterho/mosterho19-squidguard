@@ -101,7 +101,7 @@ The results should look similar to this (as documentation is modified, the numbe
 	<ul> 
 	<li>file "squid.conf" -- there are over 9000 lines in the original squid.conf file; this file contains about 100 lines. All of the uncommented lines with some of the important comments were included. This contains the minimum required to get squidguard up and running. You may need to tweak this file to get your container up and running 
 	<li>(Even though it is commented out, I assume you don't need the dns_nameservers tag at the very end; I just happen to use an Intranet). 
-	<li>file "update-blacklist.sh" -- When running install-step-one.sh, there is a prompt for an email address. Consider changing the email address if you didn't use a legit email address. This FTP site allows the user to be "anonymous", so please follow netiquette and use a legitimate email address as the password.
+	<li>file "update-blacklist.sh" -- When running install-step-one.sh, there is a prompt for an email address. This FTP site allows the user to be "anonymous", so please follow netiquette and provide a legitimate email address as the password.
 	<li>file "squidGuard.conf.template" -- Currently setup to include all localnet IP addresses, a blacklist, and whitelist. The blacklists currently include ads, adult, and malware. Insructions on how to change black lists and white list are further down this document (post installation).
 	<li>You should not need to change any of the .sh files; several scripts use environment variables that are set through interactive prompts during the installation.  
 	</ul>
@@ -206,7 +206,9 @@ If you use Firefox, you will have to change its proxy setting in the "Connection
 
 `sudo bash update-blacklist.sh`
 </ul>
-<li>Please see the "Additional Helpful Scripts" section. There are a couple methods to create a nightly job in the "build_cron_job.txt".
+<li>Please see the "Additional Helpful Scripts" section. There are a couple methods to create a nightly job in the following link:
+
+[build_cron_job.md](build_cron_job.md).
 <li>If you wish to add (or remove) entire categories, you can change the "squidGuard.conf.template" file.
 <ul>
 <li>Make a copy of the squidGuard.conf.template file (e.g., squidGuard-keep.conf.template)
@@ -236,9 +238,8 @@ If you use Firefox, you will have to change its proxy setting in the "Connection
 ## Additional Helpful Scripts
 <ol>
 <li>access-docker-container.sh -- This will start a terminal session to the currently running squidguard container. 
-<li>build_cron_job.txt -- This contains various methods to create a CRON job or systemd service that will run the "update-blacklist.sh" script. 
+<li><a href="./build_cron_job.md">build_cron_job.md</a> -- This contains various methods to create a CRON job or systemd service that will run the "update-blacklist.sh" script. 
 <ul>
-<li>View the "build_cron_job.txt"
 <li>To use one of the options to create a CRON job:
 <ul><li>If CRON is to run as root, CRON requires the "executable" flag set on chmod. 
 <li>Set the present working directory to /opt/mosterho19-squidguard-workingdir. 
@@ -248,20 +249,21 @@ If you use Firefox, you will have to change its proxy setting in the "Connection
 
 <li>Copy and paste one of the three lines you would like to use to create the CRON job.
 </ul>
-<li>To create a systemd job:
-<ul><li>Open the build-blacklist-systemd-job.sh, 
-<li>change the "[Timer] / OnCalendar=Wed,Sat *-*-* 02:00:00" entry to dates and times of your choosing
-<li>Run "bash build-blacklist-systemd-job.sh" script
+<li>To create a systemd job run 
+
+`sudo bash build-blacklist-systemd-job.sh`
+<li>This script will prompt for day-of-the-week and time-of-day to run the service. Once created, it will prompt if the service should be started now. 
 </ul>
 </ul>
-<li>build-squid-image.sh -- Manually modify the Dockerfile for your requirements, then run this script. The image will be updated to the Docker.IO section.
 </ol>
 
 ## Issues
 <ol>
 <li>While doing test installations, I've made a handful of mistakes, such as forget to copy the "mosterho19-squidguard-workingdir" directory to /opt. It seems to work if you work with that directory as needed when running scripts, running "chown", etc., otherwise delete the folders and start the install over.
-<li>IMPORTANT: The scripts to download the blacklists from the [Blacklist FTP Download site](ftp://ftp.ut-capitole.fr/pub/reseau/cache/squidguard_contrib/blacklists.tar.gz) aren't totally reliable. I'm not sure if it's the nature of using wget to download tar files from ftp.ut-capitole.fr, or if the website itself has uptime issues. If running the install-step-two.sh script, you shouldn't have to download the "last resort" file manually, but the steps are here if needed.
+<li>IMPORTANT: The scripts to download the blacklists from the Blacklist FTP Download site aren't totally reliable. I'm not sure if it's the nature of using wget to download tar files from ftp.ut-capitole.fr, or if the website itself has uptime issues. If running the install-step-two.sh script, you shouldn't have to download the "last resort" file manually, but the steps are here if needed.
 <ul>
+
+([Blacklist FTP Download site](ftp://ftp.ut-capitole.fr/pub/reseau/cache/squidguard_contrib/blacklists.tar.gz))
 <li>Open a browser and use the following link to download the blacklists.tar.gz file. 
 
 ([Blacklist download website here](https://dsi.ut-capitole.fr/blacklists/download/))
@@ -301,7 +303,7 @@ then on the server:
 # Next Steps for this Project
 <ol>
 <li>Create a CRON job for nightly updates to the blacklists (both on Ubuntu and within the Docker repository).
-<ul><li>Please see "Additional Helpful Scripts" and "build_cron_job.txt" for install instructions.</ul>
+<ul><li>Please see "Additional Helpful Scripts" and <a href="./build_cron_job.md">build_cron_job.md</a> for install instructions.</ul>
 <li>Autostart the containers if the Ubuntu server reboots.
 <ul><li>Bash scripts updated to use docker compose. When the system reboots or a container crashes, the docker service will start the services in the docker-compose.yml file.</ul>
 <li>Added 28 Nov 2026: Changes to enable WPAD autodiscovery.
