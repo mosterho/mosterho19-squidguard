@@ -22,7 +22,7 @@ dest whitelists {
         domainlist      whitelists/domains
 }
 
-dest blacklists {
+dest ads {
         domainlist      blacklists/ads/domains
         urllist         blacklists/ads/urls
 }
@@ -41,11 +41,10 @@ dest malware {
 ###  redirect to show URLs, etc. that fall into denied lists
 acl {
         foo-clients {
-                pass    whitelists !blacklists !adult !malware all
+                pass    whitelists !ads !adult !malware all
                 redirect http://${WPAD_HOST}:${WPAD_PORT}/index.html
         }
         default {
                 pass     none
         }
 }
-
