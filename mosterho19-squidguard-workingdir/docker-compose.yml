@@ -6,7 +6,6 @@ services:
     ports:
       - "3128:3128"
     volumes:
-      - /etc/timezone:/etc/timezone:ro
       - /etc/localtime:/etc/localtime:ro
       - ./squid.conf:/etc/squid/squid.conf
       - ./squidGuard.conf:/etc/squidguard/squidGuard.conf
@@ -19,6 +18,5 @@ services:
     ports:
       - "8080:80"
     volumes:
-      - /etc/timezone:/etc/timezone:ro
       - /etc/localtime:/etc/localtime:ro
       - ./squidguarderrors:/usr/local/apache2/htdocs
