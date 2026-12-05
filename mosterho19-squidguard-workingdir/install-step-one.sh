@@ -32,11 +32,11 @@ while true; do
         if grep -qE "^127\.0\.1\.1\s+" /etc/hosts; then
             sudo sed -i "s/^127\.0\.1\.1\s.*/127.0.1.1\t${FQDN} ${SHORT_HOST}/" /etc/hosts
         else
-            echo -e "127.0.1.1\t${FQDN} ${SHORT_HOST}" | sudo tee -a /etc/hosts > /dev/null
+            echo -e "127.0.1.1\t${FQDN} ${SHORT_HOST}" | sudo tee -a /etc/hosts >/dev/null
         fi
 
         echo "Creating .env file in $PROJECT_DIR..."
-        cat <<EOF > .env
+        cat <<EOF >.env
 # Domain and host configuration for WPAD and Squid Proxy
 DOMAIN_NAME=${DOMAIN_NAME}
 WPAD_HOST=${WPAD_HOST}

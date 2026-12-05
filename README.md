@@ -1,6 +1,6 @@
-# Squid and Squidguard running in Docker on a Ubuntu server (version 22.04.5 LTS and 26.04.1 LTS)
+# Squid and Squidguard running in Docker on a Ubuntu server (version 22.04.5 LTS or 26.04.1 LTS)
 ### I realize that squidGuard hasn't been maintained for some time, and the squidguard.org website is down. I have used [Diladele](https://www.diladele.com/websafety/) in the past. As of 2 Dec 2026 it has a free small business license... but I wanted to offer this very basic freeware without a lot of bells and whistles that simply works... plus I like a technical challenge every now and then.
-### There are three versions of this application: The 'main' branch contains script to create a basic squidguard application server. The 'wpad' branch was created from the 'main' branch, but contains script to take advantage of automatic proxy discovery in a user's network and browser. The 'wpad+c-icap' branch was, in turn, created from the 'wpad' branch; it is currently to setup for c-icap and SSL bump is the next step. 
+### There are three versions of this application: The 'main' branch contains script to create a basic squidguard application server. The 'wpad' branch was created from the 'main' branch, but contains script to take advantage of automatic proxy discovery in a user's network and browser. The 'wpad+c-icap' branch was, in turn, created from the 'wpad' branch; it is currently to setup for c-icap; SSL bump is the next step. 
 
 > "The first 90 percent of the code accounts for the first 90 percent of the development time. The remaining 10 percent of the code accounts for the other 90 percent of the development time." — Tom Cargill
 
@@ -251,11 +251,16 @@ or
 <ol>
 <li>access-docker-container.sh -- This will start a terminal session to the currently running squidguard container. 
 <li><a href="./build_cron_job.md">build_cron_job.md</a> -- This contains various methods to create a CRON job or systemd service that will run the "update-blacklist.sh" script. 
+
+NOTE: if the download from the ftp.ut-capitole.fr site fails, the job will issue an error as well. It may not mean that the script is incorrect.
 </ol>
 
 ## Issues
 <ol>
-<li>While doing test installations, I've made a handful of mistakes, such as forget to copy the "mosterho19-squidguard-workingdir" directory to /opt. It seems to work if you work with that directory as needed when running scripts, running "chown", etc., otherwise delete the folders and start the install over.
+<li>While doing test installations, I've made a handful of mistakes. If you feel that this is not working, you can delete two directories: 
+<ul><li>in /opt, delete mosterho19-squidguard-workingdir directory and;
+<li>in /home/(your user name), delete mosterho19-squidguard
+</ul>
 <li>IMPORTANT: The scripts to download the blacklists from the Blacklist FTP Download site aren't totally reliable. I'm not sure if it's the nature of using wget to download tar files from ftp.ut-capitole.fr, or if the website itself has uptime issues. If running the install-step-two.sh script, you shouldn't have to download the "last resort" file manually, but the steps are here if needed.
 <ul>
 

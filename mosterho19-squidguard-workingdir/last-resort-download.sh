@@ -12,7 +12,9 @@ if [ -f "$PROJECT_DIR/.env" ]; then
     set +a
 fi
 
-cd "$PROJECT_DIR/squidguard/db" || { echo "Error: Directory $PROJECT_DIR/squidguard/db not found."; exit 1; }
+cd "$PROJECT_DIR/squidguard/db" || {
+    echo "Error: Directory $PROJECT_DIR/squidguard/db not found."; exit 1
+}
 
 # Define variables
 URL="https://blacklistdownload.blob.core.windows.net/blacklist-copy-dsi-ut-capitole/blacklists.tar.gz"

@@ -19,7 +19,9 @@ if [ -f "$PROJECT_DIR/.env" ]; then
     set +a
 fi
 
-cd "$PROJECT_DIR/squidguard/db" || { echo "Error: Directory $PROJECT_DIR/squidguard/db not found."; exit 1; }
+cd "$PROJECT_DIR/squidguard/db" || {
+    echo "Error: Directory $PROJECT_DIR/squidguard/db not found."; exit 1
+}
 
 ## If tar file was manually pulled from website, it should have been copied from a Download folder to the squidguard/db folder
 if [ "$receivedvalue" -eq 0 ]; then

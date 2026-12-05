@@ -13,7 +13,9 @@ if [ -f "$PROJECT_DIR/.env" ]; then
     set +a
 fi
 
-cd "$PROJECT_DIR/squidguard/db" || { echo "Error: Directory $PROJECT_DIR/squidguard/db not found."; exit 1; }
+cd "$PROJECT_DIR/squidguard/db" || {
+    echo "Error: Directory $PROJECT_DIR/squidguard/db not found."; exit 1
+}
 
 ## The following wget is a bit fussy and doesn't always work. Please see "update-blacklist-part2.sh".
 if [ -f blacklists.tar.gz ]; then
