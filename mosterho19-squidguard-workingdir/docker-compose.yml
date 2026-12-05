@@ -7,7 +7,12 @@ services:
       - /etc/localtime:/etc/localtime:ro
       - ./c-icap/c-icap.conf:/etc/c-icap/c-icap.conf:ro
       - ./c-icap/srv_content_filtering.conf:/etc/c-icap/srv_content_filtering.conf:ro
-      
+    command: >
+      /bin/sh -c '
+      rm -rf /var/run/c-icap/* /run/c-icap/* &&
+      mkdir -p /var/run/c-icap /var/log/c-icap &&
+      exec /usr/bin/c-icap -N -D -d 1 -f /etc/c-icap/c-icap.conf'
+
   squidguard:
     image: mosterho19/squidguard
     container_name: squidguard
