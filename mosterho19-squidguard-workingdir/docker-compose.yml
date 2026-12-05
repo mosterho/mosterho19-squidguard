@@ -1,4 +1,13 @@
 services:
+  c-icap:
+    build: ./c-icap
+    container_name: c-icap
+    restart: unless-stopped
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - ./c-icap/c-icap.conf:/etc/c-icap/c-icap.conf:ro
+      - ./c-icap/srv_content_filtering.conf:/etc/c-icap/srv_content_filtering.conf:ro
+      
   squidguard:
     image: mosterho19/squidguard
     container_name: squidguard
@@ -12,7 +21,6 @@ services:
       - PROXY_PORT=${PROXY_PORT:-3128}
       - DOMAIN_NAME=${DOMAIN_NAME:-yourdomain.local}
     volumes:
-      - /etc/timezone:/etc/timezone:ro
       - /etc/localtime:/etc/localtime:ro
       - ./squid.conf:/etc/squid/squid.conf
       - ./squidGuard.conf.template:/etc/squidguard/squidGuard.conf.template:ro
@@ -37,7 +45,6 @@ services:
       - PROXY_PORT=${PROXY_PORT:-3128}
       - DOMAIN_NAME=${DOMAIN_NAME:-yourdomain.local}
     volumes:
-      - /etc/timezone:/etc/timezone:ro
       - /etc/localtime:/etc/localtime:ro
       - ./squidguarderrors:/usr/local/apache2/htdocs
       - ./wpad.dat.template:/usr/local/apache2/wpad.dat.template:ro

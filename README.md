@@ -1,4 +1,4 @@
-# Squid and Squidguard running in Docker on a Ubuntu server (version 22.04.5 LTS)
+# Squid and Squidguard running in Docker on a Ubuntu server (version 22.04.5 LTS and 26.04.1 LTS)
 ### I realize that squidGuard hasn't been maintained for some time, and the squidguard.org website is down. I have used [Diladele](https://www.diladele.com/websafety/) in the past. As of 2 Dec 2026 it has a free small business license... but I wanted to offer this very basic freeware without a lot of bells and whistles that simply works... plus I like a technical challenge every now and then.
 ### There are two versions of this application: The 'main' branch contains script to create a basic squidguard application server. The 'wpad' branch was created from the 'main' branch, but contains script to take advantage of automatic proxy discovery in a user's network and browser.
 
@@ -35,6 +35,7 @@
 ## Install Ubuntu server.
 <ol>
 <li>Install Ubuntu server 22.04.5 LTS. Mine is on VMware Workstation, 4GB of memory with 1 processor/4 core and 50Gb of disk. 
+<li>I've also installed Ubuntu server 26.04.1 LTS, also using VMWare Workstation.
 	<ul>
 	<li>Accept defaults during install, enter your name, the name of the server, username, etc. EXCEPT CHECK the box to install ssh-server.</li>
 	</ul>
@@ -45,7 +46,7 @@
 `
 sudo apt update && 
 sudo apt full-upgrade -y && 
-sudo apt install docker docker.io docker-buildx docker-compose-v2 unzip net-tools tree -y && 
+sudo apt install docker.io docker-buildx docker-compose-v2 unzip net-tools tree -y && 
 sudo dpkg-reconfigure tzdata && 
 sudo ifconfig && 
 echo 'End of updates to system... If you received a message that you should reboot the system, you should do that now'
