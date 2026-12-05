@@ -1,6 +1,6 @@
 # Squid and Squidguard running in Docker on a Ubuntu server (version 22.04.5 LTS and 26.04.1 LTS)
 ### I realize that squidGuard hasn't been maintained for some time, and the squidguard.org website is down. I have used [Diladele](https://www.diladele.com/websafety/) in the past. As of 2 Dec 2026 it has a free small business license... but I wanted to offer this very basic freeware without a lot of bells and whistles that simply works... plus I like a technical challenge every now and then.
-### There are two versions of this application: The 'main' branch contains script to create a basic squidguard application server. The 'wpad' branch was created from the 'main' branch, but contains script to take advantage of automatic proxy discovery in a user's network and browser.
+### There are three versions of this application: The 'main' branch contains script to create a basic squidguard application server. The 'wpad' branch was created from the 'main' branch, but contains script to take advantage of automatic proxy discovery in a user's network and browser. The 'wpad+c-icap' branch was, in turn, created from the 'wpad' branch; it is currently to setup for c-icap and SSL bump is the next step. 
 
 > "The first 90 percent of the code accounts for the first 90 percent of the development time. The remaining 10 percent of the code accounts for the other 90 percent of the development time." — Tom Cargill
 
@@ -14,6 +14,7 @@
 <li>UPDATE: 4 Nov 2026 Changes in bash files to perform a simple git download on the Ubuntu server. References to downloading a zip file from github.com website using the green "code" button were removed.
 <li>UPDATE: 10 Nov 2026 Automatically restart the containers after system reboot using docker compose and yaml file. Updates made to several bash files to use docker compose.
 <li>UPDATE: 28 Nov 2026 Add branch 'wpad' -- change scripts to prompt for values rather than manually changing things like .env file, docker-compose.yml, etc. Updated to use  WPAD network proxy setting "Automatically Detect Settings" button, rather than need "use setup scripts" or "manual proxy setup".
+<li>UPDATE: 5 Dec 2026 Add branch 'wpad+c-icap -- Add and alter scripts to enable c-icap, but currently without SSL bump (future enhancement)
 <li>If you don't see any pictures in the Docker repository, try the README in the Github repository link.
 </ol>
 <li>Disclaimer: Google.com/ai was used to check and enhance code that I wrote, but not the basics of the script (e.g., help with prompts, added checks for folders and files that may or may not exist, etc.)
@@ -34,14 +35,14 @@
 
 ## Install Ubuntu server.
 <ol>
-<li>Install Ubuntu server 22.04.5 LTS. Mine is on VMware Workstation, 4GB of memory with 1 processor/4 core and 50Gb of disk. 
-<li>I've also installed Ubuntu server 26.04.1 LTS, also using VMWare Workstation.
+<li>Install Ubuntu server 22.04.5 LTS or 26.04.1 LTS. Mine is on VMware Workstation, 4GB of memory with 1 processor/4 core and 50Gb of disk. 
 	<ul>
-	<li>Accept defaults during install, enter your name, the name of the server, username, etc. EXCEPT CHECK the box to install ssh-server.</li>
+	<li>Accept defaults during install, enter your name, the name of the server, username, etc. EXCEPT CHECK the box to install openssh server. 
 	</ul>
 </li>
+<li>When I want to logon to the VM, I personally like to use PuTTY on Windows, I can scroll back to see prevous results of any commands.</li>
 <li>Copy and paste the following code into a terminal session.</li>
-<ul><li>You will receive prompts for "daemons using outdated libraries" and updating your timezone.</li>
+<ul><li>note: You may receive prompts for "daemons using outdated libraries" and updating your timezone.</li>
 
 `
 sudo apt update && 
@@ -61,7 +62,7 @@ echo 'End of updates to system... If you received a message that you should rebo
 
 ## DNS/BIND and/or DHCP Required Entries
 <ol>
-<li>It's beyond the scope of this section to describe how DNS/BIND or DHCP should be setup in your environment. If you already have a proxy, these steps can be performed near the end of this setup to minimize issues with switching from the existing proxy's entries.
+<li>It's beyond the scope of this section to describe how DNS/BIND or DHCP should be setup in your environment. If you already have a proxy, these steps can be performed near the end of this setup to minimize issues with switching from the existing proxy.
 <li>There should be at least three new entries in the forward zone:
 <ul>
 <li>A record for the new server

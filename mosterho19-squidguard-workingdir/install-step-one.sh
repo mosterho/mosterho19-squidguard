@@ -20,6 +20,7 @@ while true; do
         read -p "Enter your Squid Proxy hostname or IP [default: proxy.${DOMAIN_NAME}]: " input_proxy
         PROXY_HOST="${input_proxy:-proxy.${DOMAIN_NAME}}"
 
+        echo ''
         echo 'The FTP site used to download the blacklists allows the user to be "anonymous", so please follow netiquette and use a legitimate email address as the password.'
         read -p "Enter your email address for downloading the latest SquidGuard blacklist [default: admin@${DOMAIN_NAME}]: " input_email
         EMAIL_ADDRESS="${input_email:-admin@${DOMAIN_NAME}}"
@@ -57,7 +58,7 @@ EOF
         sudo docker compose create squidguard httpd
 
         sudo docker compose ps -a
-        echo "Setup complete! Review .env if you need to adjust ports, then run install-step-two.sh."
+        echo "Setup complete! Review .env if you need to adjust the domains, ports, or other settings, then run install-step-two.sh."
         break
         ;;
     [Nn]*)
