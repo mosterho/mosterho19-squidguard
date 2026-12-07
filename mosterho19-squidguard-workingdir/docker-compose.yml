@@ -3,23 +3,43 @@ services:
     image: clamav/clamav:latest
     container_name: clamav
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "echo PING | nc 127.0.0.1 3310 | grep -q PONG"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 60s
     volumes:
       - /etc/localtime:/etc/localtime:ro
       - clamav_db:/var/lib/clamav
+      - scan_tmp:/var/tmp/c-icap
 
   c-icap:
     build: ./c-icap
     container_name: c-icap
     restart: unless-stopped
+    depends_on:
+      clamav:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "c-icap-client", "-i", "127.0.0.1", "-p", "1344", "-s", "srv_cfg_filter"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
     volumes:
       - /etc/localtime:/etc/localtime:ro
       - ./c-icap/c-icap.conf:/etc/c-icap/c-icap.conf:ro
       - ./c-icap/srv_content_filtering.conf:/etc/c-icap/srv_content_filtering.conf:ro
-      - ./c-icap/virus_scan.conf:/etc/c-icap/virus_scan.conf:ro
+      - ./c-icap/virus_scan.conf.template:/etc/c-icap/virus_scan.conf.template:ro
+      - scan_tmp:/var/tmp/c-icap
     command: >
       /bin/sh -c '
       rm -rf /var/run/c-icap/* /run/c-icap/* &&
-      mkdir -p /var/run/c-icap /var/log/c-icap &&
+      mkdir -p /var/run/c-icap /var/log/c-icap /var/tmp/c-icap &&
+      chmod 1777 /var/tmp/c-icap &&
+      CLAMAV_IP=$(getent ahostsv4 clamav | awk '\''{print $1; exit}'\'') &&
+      sed "s|\$${CLAMAV_IP}|$${CLAMAV_IP}|g" /etc/c-icap/virus_scan.conf.template > /etc/c-icap/virus_scan.conf &&
       exec /usr/bin/c-icap -N -D -d 1 -f /etc/c-icap/c-icap.conf'
 
   squidguard:
@@ -27,7 +47,10 @@ services:
     container_name: squidguard
     restart: unless-stopped
     depends_on:
-      - clamav
+      c-icap:
+        condition: service_started
+      clamav:
+        condition: service_healthy
     ports:
       - "${PROXY_PORT:-3128}:3128"
     environment:
@@ -73,3 +96,4 @@ services:
       httpd-foreground'
 volumes:
   clamav_db:
+  scan_tmp:

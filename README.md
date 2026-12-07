@@ -15,6 +15,7 @@
 <li>UPDATE: 10 Nov 2026 Automatically restart the containers after system reboot using docker compose and yaml file. Updates made to several bash files to use docker compose.
 <li>UPDATE: 28 Nov 2026 Add branch 'wpad' -- change scripts to prompt for values rather than manually changing things like .env file, docker-compose.yml, etc. Updated to use  WPAD network proxy setting "Automatically Detect Settings" button, rather than need "use setup scripts" or "manual proxy setup".
 <li>UPDATE: 5 Dec 2026 Add branch 'wpad+c-icap -- Add and alter scripts to enable c-icap, but currently without SSL bump (future enhancement)
+<li>UPDATE: 7 Dec 2026 Add branch 'wpad+c-icap+ClamAV -- Add and alter scripts to enable ClamAV, still without SSL bump (future enhancement)
 <li>If you don't see any pictures in the Docker repository, try the README in the Github repository link.
 </ol>
 <li>Disclaimer: Google.com/ai was used to check and enhance code that I wrote, but not the basics of the script (e.g., help with prompts, added checks for folders and files that may or may not exist, etc.)
@@ -77,7 +78,7 @@ echo 'End of updates to system... If you received a message that you should rebo
 <li>You should be in your home/(user) directory on the Ubuntu server. Run the following (include sudo!).
 
 `
-sudo git clone -b wpad+c-icap https://github.com/mosterho/mosterho19-squidguard &&
+sudo git clone -b wpad+c-icap+ClamAV https://github.com/mosterho/mosterho19-squidguard &&
 sudo cp -r mosterho19-squidguard/mosterho19-squidguard-workingdir/ /opt/ &&
 cd /opt/mosterho19-squidguard-workingdir
 `
