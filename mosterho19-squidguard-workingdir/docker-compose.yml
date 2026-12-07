@@ -16,6 +16,7 @@ services:
 
   c-icap:
     build: ./c-icap
+    image: local/c-icap:latest
     container_name: c-icap
     restart: unless-stopped
     depends_on:

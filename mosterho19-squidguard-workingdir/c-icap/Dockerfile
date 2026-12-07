@@ -5,7 +5,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
     c-icap \
-    libc-icap-mod-contentfiltering && \
+    libc-icap-mod-contentfiltering \
     libc-icap-mod-virus-scan && \
     rm -rf /var/lib/apt/lists/* && \
     mkdir -p /var/run/c-icap /var/log/c-icap && \

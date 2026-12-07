@@ -55,6 +55,7 @@ EOF
         sudo docker compose pull squidguard httpd
 
         echo "Docker create..."
+        sudo docker compose build c-icap
         sudo docker compose create squidguard httpd
 
         sudo docker compose ps -a
