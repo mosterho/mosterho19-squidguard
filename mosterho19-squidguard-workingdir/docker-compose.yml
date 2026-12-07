@@ -1,4 +1,12 @@
 services:
+  clamav:
+    image: clamav/clamav:latest
+    container_name: clamav
+    restart: unless-stopped
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - clamav_db:/var/lib/clamav
+
   c-icap:
     build: ./c-icap
     container_name: c-icap
@@ -7,6 +15,7 @@ services:
       - /etc/localtime:/etc/localtime:ro
       - ./c-icap/c-icap.conf:/etc/c-icap/c-icap.conf:ro
       - ./c-icap/srv_content_filtering.conf:/etc/c-icap/srv_content_filtering.conf:ro
+      - ./c-icap/virus_scan.conf:/etc/c-icap/virus_scan.conf:ro
     command: >
       /bin/sh -c '
       rm -rf /var/run/c-icap/* /run/c-icap/* &&
@@ -17,6 +26,8 @@ services:
     image: mosterho19/squidguard
     container_name: squidguard
     restart: unless-stopped
+    depends_on:
+      - clamav
     ports:
       - "${PROXY_PORT:-3128}:3128"
     environment:
@@ -60,3 +71,5 @@ services:
       sed -e "s|\$${PROXY_HOST}|$${PROXY_HOST}|g" -e "s|\$${PROXY_PORT}|$${PROXY_PORT}|g" -e "s|\$${DOMAIN_NAME}|$${DOMAIN_NAME}|g" /usr/local/apache2/wpad.dat.template > /usr/local/apache2/htdocs/wpad.dat &&
       cp /usr/local/apache2/htdocs/wpad.dat /usr/local/apache2/htdocs/proxy.pac &&
       httpd-foreground'
+volumes:
+  clamav_db:
