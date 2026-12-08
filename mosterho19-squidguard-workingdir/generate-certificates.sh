@@ -70,6 +70,11 @@ openssl pkcs12 -export -out "$CERT_DIR/$CLIENT_NAME.p12" \
 echo "7. Creating Squid CA PEM bundle and setting permissions..."
 cat "$CERT_DIR/rootCA.crt" "$CERT_DIR/rootCA.key" > "$CERT_DIR/squidCA.pem"
 
+echo "8. Publishing public Root CA certificate to HTTPD web root..."
+mkdir -p ./squidguarderrors
+sudo cp "$CERT_DIR/rootCA.crt" ./squidguarderrors/rootCA.crt
+sudo chmod 644 ./squidguarderrors/rootCA.crt
+
 # Clean up temporary files
 rm "$CERT_DIR"/*.csr "$CERT_DIR"/*.ext
 

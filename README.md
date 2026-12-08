@@ -45,7 +45,7 @@
 
 ## Install Ubuntu server.
 <ol>
-<li>Install Ubuntu server 22.04.5 LTS or 26.04.1 LTS. Mine is on VMware Workstation, 4GB of memory with 1 processor/4 core and 50Gb of disk. 
+<li>Install Ubuntu server 22.04.5 LTS or 26.04.1 LTS. Mine is on VMware Workstation, 8GB of memory with 1 processor/4 core and 50Gb of disk. 
 	<ul>
 	<li>Accept defaults during install, enter your name, the name of the server, username, etc. EXCEPT CHECK the box to install openssh server. 
 	</ul>
@@ -87,7 +87,7 @@ echo 'End of updates to system... If you received a message that you should rebo
 <li>You should be in your home/(user) directory on the Ubuntu server. Run the following (include sudo!).
 
 `
-sudo git clone -b wpad+c-icap+ClamAV https://github.com/mosterho/mosterho19-squidguard &&
+sudo git clone -b wpad+c-icap+ClamAV+sslbump https://github.com/mosterho/mosterho19-squidguard &&
 sudo cp -r mosterho19-squidguard/mosterho19-squidguard-workingdir/ /opt/ &&
 cd /opt/mosterho19-squidguard-workingdir
 `
