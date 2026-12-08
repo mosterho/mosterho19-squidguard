@@ -1,6 +1,13 @@
 # Squid and Squidguard running in Docker on a Ubuntu server (version 22.04.5 LTS or 26.04.1 LTS)
 ### I realize that squidGuard hasn't been maintained for some time, and the squidguard.org website is down. I have used [Diladele](https://www.diladele.com/websafety/) in the past. As of 2 Dec 2026 it has a free small business license... but I wanted to offer this very basic freeware without a lot of bells and whistles that simply works... plus I like a technical challenge every now and then.
-### There are four versions of this application: The 'main' branch contains script to create a basic squidguard application server. The 'wpad' branch was created from the 'main' branch, but contains script to take advantage of automatic proxy discovery in a user's network and browser. The 'wpad+c-icap' branch was, in turn, created from the 'wpad' branch; it is currently to setup for c-icap. The 'wpad+c-icap+ClamAV' branch was, in turn, created from the 'wpad+c-icap' branch. As the name implies, ClamAV was added to this branch; SSL bump is the next step. 
+### There are five versions of this application: 
+<ul>
+<li>The 'main' branch contains script to create a basic squidguard application server. 
+<li>The 'wpad' branch was created from the 'main' branch, but contains script to take advantage of automatic proxy discovery in a user's network and browser. 
+<li>The 'wpad+c-icap' branch was, in turn, created from the 'wpad' branch; it is currently to setup for c-icap. 
+<li>The 'wpad+c-icap+ClamAV' branch was, in turn, created from the 'wpad+c-icap' branch. As the name implies, ClamAV was added to this branch. 
+<li>And finally The 'wpad+c-icap+ClamAV+sslbump' branch was created from the 'wpad+c-icap+ClamAV' branch. SSL Bump code and client certificates are created here.
+</ul>
 
 > "The first 90 percent of the code accounts for the first 90 percent of the development time. The remaining 10 percent of the code accounts for the other 90 percent of the development time." — Tom Cargill
 
@@ -16,6 +23,7 @@
 <li>UPDATE: 28 Nov 2026 Add branch 'wpad' -- change scripts to prompt for values rather than manually changing things like .env file, docker-compose.yml, etc. Updated to use  WPAD network proxy setting "Automatically Detect Settings" button, rather than need "use setup scripts" or "manual proxy setup".
 <li>UPDATE: 5 Dec 2026 Add branch 'wpad+c-icap -- Add and alter scripts to enable c-icap, but currently without SSL bump (future enhancement)
 <li>UPDATE: 7 Dec 2026 Add branch 'wpad+c-icap+ClamAV -- Add and alter scripts to enable ClamAV, still without SSL bump (future enhancement)
+<li>UPDATE: 9 Dec 2026 Add branch 'wpad+c-icap+ClamAV+sslbump -- Add and alter scripts to SSL bump
 <li>If you don't see any pictures in the Docker repository, try the README in the Github repository link.
 </ol>
 <li>Disclaimer: Google.com/ai was used to check and enhance code that I wrote, but not the basics of the script (e.g., help with prompts, added checks for folders and files that may or may not exist, etc.)
@@ -26,7 +34,8 @@
 <li>Install Ubuntu server, latest updates, and Docker with additional packages... and will possibly require a reboot.
 <li>Ensure you know what DNS/BIND and/or DHCP entries are required for implementation (A and CNAME records, etc.)
 <li>Download the git repository to the server.
-<li>Make any neccessary changes to files (note: squid.conf might be the only one; the others should work as-is). 
+<li>Make any neccessary changes to files (note: generate-certificates is the only one that requires changes at this time. squid.conf might be the only other one; the others should work as-is). 
+<li>Create certificates by running "generate-certificates.sh"
 <li>Pull Docker images by running "sudo bash install-step-one.sh"
 <li>Setup Squid and Squidguard by running "sudo bash install-step-two.sh"
 <ul><li>See the "ISSUES" section if the wget download from either of two blacklist download sites don't work</li></ul>
@@ -99,17 +108,27 @@ The results should look similar to this (as documentation is modified, the numbe
 
 ## An Overview and Make Changes to Certain Files
 <ol>
-<li>You <mark>may</mark> need to make changes to squid.conf and squidGuard.conf.template files... but these should be the only ones that may require manual changes.
+<li>You <mark>will</mark> need to change variables in "generate-certificates.sh" to create certificates for SSL Bump (until I change "install-step-one.sh). You <mark>may</mark> need to make changes to squid.conf and squidGuard.conf.template files... but these should be the only additional file that may require manual changes.
 <li>When making changes, make sure you are in the /opt/mosterho19-squidguard-workingdir and not in your home directory mosterho19-squidguard-workingdir.
 <li>The names and purposes of some of the important objects in the mosterho19-squidguard-workingdir directory are:
 	<ul> 
 	<li>file "squid.conf" -- there are over 9000 lines in the original squid.conf file; this file contains a condensed version with a little over 130 lines. All of the uncommented lines with some of the important comments were included. This contains the minimum required to get squidguard up and running. You may need to tweak this file to get your container up and running. 
 	<ul><li>(e.g, even though it is commented out, I assume you don't need the dns_nameservers tag at the very end). </ul>
 	<li>file "squidGuard.conf.template" -- Currently setup to include all localnet IP addresses, a blacklist, and whitelist. The blacklists currently include ads, adult, and malware. Insructions on how to change black lists and white list are further down this document (post installation).
+	<li>file "generate-certificates.sh" -- this creates certificates for SSL Bump. Until I change "install-step-one.sh" to prompt for variables, you will need to change variables near the top of the file to match your needs.
 	<li>file "install-step-one.sh" -- When running this there are several prompts, the last for an email address. The FTP site allows the user to be "anonymous", so please follow netiquette and provide a legitimate email address as the password.
 	<li>file "install-step-two.sh" -- All of the setup for Squid and Squidguard occurs in this script. When running this, the only prompt is "are you ready?"; however there are several commands that run and will scroll their results quite fast. When it creates the blacklist binary DB files, the process can take a couple minutes and may appear to be frozen.
 	<li>You should not need to change any of the .sh files; several scripts use environment variables that are set through interactive prompts during the "install-step-one.sh" process.
 	</ul>
+</ol>
+
+## Generate Certificates
+<ol>
+<li>Run the following:
+
+`sudo bash generate-certificates.sh`
+<li>This will generate several certificates, including a client certificate that can be used for proxy access (rather than using a user and password for access)
+<li>There are currently no prompts, but will change this in a future enhancement for a git commit.
 </ol>
 
 ## Pull Docker images
