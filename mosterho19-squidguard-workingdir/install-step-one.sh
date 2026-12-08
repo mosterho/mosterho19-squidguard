@@ -46,6 +46,12 @@ PROXY_PORT=3128
 EMAIL_ADDRESS=${EMAIL_ADDRESS}
 EOF
 
+        # Update ServerAdmin email in c-icap.conf if the file exists
+        if [ -f "./c-icap/c-icap.conf" ]; then
+            echo "Updating ServerAdmin email in ./c-icap/c-icap.conf..."
+            sed -i "s|^ServerAdmin .*|ServerAdmin ${EMAIL_ADDRESS}|" ./c-icap/c-icap.conf
+        fi
+
         # Safely load .env variables into the current shell
         set -a
         source .env
