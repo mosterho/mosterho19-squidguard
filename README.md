@@ -21,9 +21,9 @@
 <li>UPDATE: 4 Nov 2026 Changes in bash files to perform a simple git download on the Ubuntu server. References to downloading a zip file from github.com website using the green "code" button were removed.
 <li>UPDATE: 10 Nov 2026 Automatically restart the containers after system reboot using docker compose and yaml file. Updates made to several bash files to use docker compose.
 <li>UPDATE: 28 Nov 2026 Add branch 'wpad' -- change scripts to prompt for values rather than manually changing things like .env file, docker-compose.yml, etc. Updated to use  WPAD network proxy setting "Automatically Detect Settings" button, rather than need "use setup scripts" or "manual proxy setup".
-<li>UPDATE: 5 Dec 2026 Add branch 'wpad+c-icap -- Add and alter scripts to enable c-icap, but currently without SSL bump (future enhancement)
-<li>UPDATE: 7 Dec 2026 Add branch 'wpad+c-icap+ClamAV -- Add and alter scripts to enable ClamAV, still without SSL bump (future enhancement)
-<li>UPDATE: 9 Dec 2026 Add branch 'wpad+c-icap+ClamAV+sslbump -- Add and alter scripts to SSL bump
+<li>UPDATE: 5 Dec 2026 Add branch 'wpad+c-icap -- Add and alter scripts to enable c-icap, but currently without SSL bump (future enhancement).
+<li>UPDATE: 7 Dec 2026 Add branch 'wpad+c-icap+ClamAV -- Add and alter scripts to enable ClamAV, still without SSL bump (future enhancement).
+<li>UPDATE: 9 Dec 2026 Add branch 'wpad+c-icap+ClamAV+sslbump -- Add and alter scripts to enable SSL bump, including peek and splice.
 <li>If you don't see any pictures in the Docker repository, try the README in the Github repository link.
 </ol>
 <li>Disclaimer: Google.com/ai was used to check and enhance code that I wrote, but not the basics of the script (e.g., help with prompts, added checks for folders and files that may or may not exist, etc.)
@@ -34,7 +34,7 @@
 <li>Install Ubuntu server, latest updates, and Docker with additional packages... and will possibly require a reboot.
 <li>Ensure you know what DNS/BIND and/or DHCP entries are required for implementation (A and CNAME records, etc.)
 <li>Download the git repository to the server.
-<li>Make any neccessary changes to files (note: generate-certificates is the only one that requires changes at this time. squid.conf might be the only other one; the others should work as-is). 
+<li>Make any neccessary changes to files (note: generate-certificates.sh is the only one that <mark>requires</mark> manual changes at this time. squid.conf may need changes, but the others should work as-is). 
 <li>Create certificates by running "generate-certificates.sh"
 <li>Pull Docker images by running "sudo bash install-step-one.sh"
 <li>Setup Squid and Squidguard by running "sudo bash install-step-two.sh"
@@ -45,7 +45,7 @@
 
 ## Install Ubuntu server.
 <ol>
-<li>Install Ubuntu server 22.04.5 LTS or 26.04.1 LTS. Mine is on VMware Workstation, 8GB of memory with 1 processor/4 core and 50Gb of disk. 
+<li>Install Ubuntu server 22.04.5 LTS or 26.04.1 LTS (preferred). Mine is on VMware Workstation, 8GB of memory with 1 processor/4 core and 50Gb of disk. 
 	<ul>
 	<li>Accept defaults during install, enter your name, the name of the server, username, etc. EXCEPT CHECK the box to install openssh server. 
 	</ul>
@@ -72,7 +72,7 @@ echo 'End of updates to system... If you received a message that you should rebo
 
 ## DNS/BIND and/or DHCP Required Entries
 <ol>
-<li>It's beyond the scope of this section to describe how DNS/BIND or DHCP should be setup in your environment. If you already have a proxy, these steps can be performed near the end of this setup to minimize issues with switching from the existing proxy.
+<li>It's beyond the scope of this section to describe how DNS/BIND or DHCP should be setup in your environment. If you already have a proxy, these steps can be performed near the end of this setup to minimize issues with switching from the existing proxy to this new one.
 <li>There should be at least three new entries in the forward zone:
 <ul>
 <li>A record for the new server
@@ -112,7 +112,7 @@ The results should look similar to this (as documentation is modified, the numbe
 <li>When making changes, make sure you are in the /opt/mosterho19-squidguard-workingdir and not in your home directory mosterho19-squidguard-workingdir.
 <li>The names and purposes of some of the important objects in the mosterho19-squidguard-workingdir directory are:
 	<ul> 
-	<li>file "squid.conf" -- there are over 9000 lines in the original squid.conf file; this file contains a condensed version with a little over 130 lines. All of the uncommented lines with some of the important comments were included. This contains the minimum required to get squidguard up and running. You may need to tweak this file to get your container up and running. 
+	<li>file "squid.conf" -- there are over 9000 lines in the original squid.conf file; this file contains a condensed version with a little over 150 lines. All of the uncommented lines with some of the important comments were included. This contains the minimum required to get squidguard up and running. You may need to tweak this file to get your container up and running. 
 	<ul><li>(e.g, even though it is commented out, I assume you don't need the dns_nameservers tag at the very end). </ul>
 	<li>file "squidGuard.conf.template" -- Currently setup to include all localnet IP addresses, a blacklist, and whitelist. The blacklists currently include ads, adult, and malware. Insructions on how to change black lists and white list are further down this document (post installation).
 	<li>file "generate-certificates.sh" -- this creates certificates for SSL Bump. Until I change "install-step-one.sh" to prompt for variables, you will need to change variables near the top of the file to match your needs.

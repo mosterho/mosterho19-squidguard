@@ -1,28 +1,34 @@
 #!/bin/bash
 set -e
 
-DOMAIN="emergencyservicessoftware.net"
-SUBJ_C="US"
-SUBJ_ST="SC"
-SUBJ_O="Emergency Services Software"
-CLIENT_NAME="test-client-01"
-CLIENT_P12_PASS="ChangeMe123!"
+PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$PROJECT_DIR" || exit 1
+
+# Use exported variables from install-step-one.sh, or fall back to defaults if run standalone
+DOMAIN_NAME="${DOMAIN_NAME:-yourdomain.local}"
+SERVER_IP="${SERVER_IP:-$(hostname -I | awk '{print $1}')}"
+SUBJ_C="${SUBJ_C:-US}"
+SUBJ_ST="${SUBJ_ST:-Your State/Province}"
+SUBJ_O="${SUBJ_O:-Your Organization Name}"
+CLIENT_NAME="${CLIENT_NAME:-client-01}"
+CLIENT_P12_PASS="${CLIENT_P12_PASS:-ChangeMe123!}"
+
 CERT_DIR="./certs"
+sudo rm -rf "$CERT_DIR"
 mkdir -p "$CERT_DIR"
 
 echo "1. Generating Root CA..."
 openssl genrsa -out "$CERT_DIR/rootCA.key" 4096
 openssl req -x509 -new -nodes -key "$CERT_DIR/rootCA.key" -sha256 -days 3650 \
-  -subj "/C=$SUBJ_C/ST=$SUBJ_ST/O=$SUBJ_O/CN=ESS Internal Root CA" \
+  -subj "/C=$SUBJ_C/ST=$SUBJ_ST/O=$SUBJ_O/CN=${SUBJ_O} Internal Root CA" \
   -addext "basicConstraints=critical,CA:TRUE" \
   -addext "keyUsage=critical,keyCertSign,cRLSign" \
   -out "$CERT_DIR/rootCA.crt"
 
-
 echo "2. Generating Server Key and CSR..."
 openssl genrsa -out "$CERT_DIR/server.key" 2048
 openssl req -new -key "$CERT_DIR/server.key" \
-  -subj "/C=$SUBJ_C/ST=$SUBJ_ST/O=$SUBJ_O/CN=proxy.$DOMAIN" \
+  -subj "/C=$SUBJ_C/ST=$SUBJ_ST/O=$SUBJ_O/CN=proxy.$DOMAIN_NAME" \
   -out "$CERT_DIR/server.csr"
 
 echo "3. Creating Server SAN configuration..."
@@ -34,10 +40,10 @@ extendedKeyUsage = serverAuth
 subjectAltName = @alt_names
 
 [alt_names]
-DNS.1 = $DOMAIN
-DNS.2 = *.$DOMAIN
-# Uncomment and add your server's IP if connecting directly by IP:
+DNS.1 = $DOMAIN_NAME
+DNS.2 = *.$DOMAIN_NAME
 IP.1 = 172.17.0.1
+IP.2 = $SERVER_IP
 EOF
 
 echo "4. Signing Server Certificate..."

@@ -1,4 +1,5 @@
 #!/bin/bash
+set -e
 
 echo "This program will perform the first step to install mosterho19/squidguard."
 
@@ -11,6 +12,8 @@ while true; do
 
     case "$y_n" in
     [Yy]*)
+        echo ""
+        echo "--- Network & Proxy Settings ---"
         read -p "Enter your local domain name [default: yourdomain.local]: " input_domain
         DOMAIN_NAME="${input_domain:-yourdomain.local}"
 
@@ -20,10 +23,32 @@ while true; do
         read -p "Enter your Squid Proxy hostname or IP [default: proxy.${DOMAIN_NAME}]: " input_proxy
         PROXY_HOST="${input_proxy:-proxy.${DOMAIN_NAME}}"
 
-        echo ''
+        DEFAULT_IP="$(hostname -I | awk '{print $1}')"
+        read -p "Enter your Proxy Server LAN IP for the SSL certificate SAN [default: ${DEFAULT_IP}]: " input_ip
+        SERVER_IP="${input_ip:-$DEFAULT_IP}"
+
+        echo ""
         echo 'The FTP site used to download the blacklists allows the user to be "anonymous", so please follow netiquette and use a legitimate email address as the password.'
         read -p "Enter your email address for downloading the latest SquidGuard blacklist [default: admin@${DOMAIN_NAME}]: " input_email
         EMAIL_ADDRESS="${input_email:-admin@${DOMAIN_NAME}}"
+
+        echo ""
+        echo "--- SSL Bump Certificate Settings ---"
+        read -p "Enter Country Code (2 letters) [default: US]: " input_c
+        SUBJ_C="${input_c:-US}"
+
+        read -p "Enter State/Province [default: Your State/Province]: " input_st
+        SUBJ_ST="${input_st:-Your State/Province}"
+
+        read -p "Enter Organization Name [default: Your Organization Name]: " input_o
+        SUBJ_O="${input_o:-Your Organization Name}"
+
+        read -p "Enter Client Certificate Name [default: client-01]: " input_client
+        CLIENT_NAME="${input_client:-client-01}"
+
+        read -s -p "Enter Client .p12 Export Password [default: ChangeMe123!]: " input_p12_pass
+        echo ""
+        CLIENT_P12_PASS="${input_p12_pass:-ChangeMe123!}"
 
         # Update /etc/hosts with FQDN and short hostname
         SHORT_HOST="$(hostname -s)"
@@ -52,20 +77,25 @@ EOF
             sed -i "s|^ServerAdmin .*|ServerAdmin ${EMAIL_ADDRESS}|" ./c-icap/c-icap.conf
         fi
 
+        # Export variables and invoke generate-certificates.sh as a separate script
+        export DOMAIN_NAME SERVER_IP SUBJ_C SUBJ_ST SUBJ_O CLIENT_NAME CLIENT_P12_PASS
+        echo "Running generate-certificates.sh..."
+        bash "$PROJECT_DIR/generate-certificates.sh"
+
         # Safely load .env variables into the current shell
         set -a
         source .env
         set +a
 
         echo "Docker pull..."
-        sudo docker compose pull squidguard httpd
+        sudo docker compose pull --ignore-buildable
 
-        echo "Docker create..."
+        echo "Docker build & create..."
         sudo docker compose build c-icap
-        sudo docker compose create squidguard httpd
+        sudo docker compose create
 
         sudo docker compose ps -a
-        echo "Setup complete! Review .env if you need to adjust the domains, ports, or other settings, then run install-step-two.sh."
+        echo "Setup complete! Review .env if you need to adjust domains or ports, then run install-step-two.sh."
         break
         ;;
     [Nn]*)
