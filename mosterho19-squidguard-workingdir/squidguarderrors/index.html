@@ -34,18 +34,30 @@
                 </div>
                 <div class="card-body">
                     <p class="card-text">
-                        To browse encrypted (HTTPS) websites without browser security warnings, download and install our internal Root CA certificate on your device:
+                        To browse encrypted (HTTPS) websites without browser security warnings, install our internal
+                        Root CA certificate on your device:
                     </p>
-                    <a href="/rootCA.crt" class="btn btn-primary mb-3" download>
-                        Download Root CA Certificate (rootCA.crt)
-                    </a>
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                        <a href="/install-proxy-cert.ps1" class="btn btn-primary" download>
+                            Windows Auto-Installer (.ps1)
+                        </a>
+                        <a href="/rootCA.crt" class="btn btn-outline-secondary" download>
+                            Download Certificate Only (rootCA.crt)
+                        </a>
+                    </div>
                     <ul class="small mb-0">
-                        <li><strong>Windows:</strong> Open <code>rootCA.crt</code> &rarr; <em>Install Certificate</em> &rarr; <em>Local Machine</em> &rarr; <em>Place all certificates in the following store</em> &rarr; <strong>Trusted Root Certification Authorities</strong>.</li>
-                        <li><strong>macOS:</strong> Double-click <code>rootCA.crt</code> &rarr; add to <strong>System</strong> Keychain &rarr; set Trust to <strong>Always Trust</strong>.</li>
-                        <li><strong>Linux (Ubuntu/Debian):</strong> Copy to <code>/usr/local/share/ca-certificates/</code> and run <code>sudo update-ca-certificates</code>.</li>
+                        <li><strong>Windows (Automated):</strong> Download <code>install-proxy-cert.ps1</code>,
+                            right-click it, and select <strong>Run with PowerShell</strong> (automatically installs into
+                            Trusted Root &amp; configures Firefox).</li>
+                        <li><strong>macOS:</strong> Download <code>rootCA.crt</code> &rarr; double-click to add to
+                            <strong>System</strong> Keychain &rarr; set Trust to <strong>Always Trust</strong>.</li>
+                        <li><strong>Linux (Ubuntu/Debian):</strong> Copy <code>rootCA.crt</code> to
+                            <code>/usr/local/share/ca-certificates/</code> and run
+                            <code>sudo update-ca-certificates</code>.</li>
                     </ul>
                 </div>
             </div>
+
         </main>
         <footer class="text-muted border-top pt-2">
             Created by Docker (16 Oct 2026)

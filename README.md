@@ -35,12 +35,12 @@
 <li>Ensure you know what DNS/BIND and/or DHCP entries are required for implementation (A and CNAME records, etc.)
 <li>Download the git repository to the server.
 <li>Make any neccessary changes to files (note: generate-certificates.sh is the only one that <mark>requires</mark> manual changes at this time. squid.conf may need changes, but the others should work as-is). 
-<li>Create certificates by running "generate-certificates.sh"
 <li>Pull Docker images by running "sudo bash install-step-one.sh"
 <li>Setup Squid and Squidguard by running "sudo bash install-step-two.sh"
 <ul><li>See the "ISSUES" section if the wget download from either of two blacklist download sites don't work</li></ul>
 <li>Confirm squid, squidguard, and httpd are running in the Docker session.
 <li>If you waited to create the DNS/BIND and DHCP entries do this now.
+<li>Install the rootCA.crt certificate on your PCs.
 </ol>
 
 ## Install Ubuntu server.
@@ -122,22 +122,14 @@ The results should look similar to this (as documentation is modified, the numbe
 	</ul>
 </ol>
 
-## Generate Certificates
-<ol>
-<li>Run the following:
-
-`sudo bash generate-certificates.sh`
-<li>This will generate several certificates, including a client certificate that can be used for proxy access (rather than using a user and password for access)
-<li>There are currently no prompts, but will change this in a future enhancement for a git commit.
-</ol>
-
 ## Pull Docker images
 <ol>
 <li>Ensure you are in /opt/mosterho19-squidguard-workingdir -- you should have sufficient rights to save and run bash files using sudo.
 <li>run the following:
 
 `sudo bash install-step-one.sh`
-<li>This will prompt you for four different values: domain name, a FQDN (Fully Qualified Domain Name) wpad server name, a FQDN proxy server name, and an email address (used for downloading blacklist files). The first three entries must match your DNS/BIND entries.
+<li>This will prompt you for various values for containers and generating certificates. 
+<li>This will generate several certificates, including a client certificate that can be used for proxy access (rather than using a user and password for access)
 <li>This will pull Docker images mosterho19/squidguard and httpd and create the corresponding containers. It will also create a file called ".env".
 <li>The script will show the results of creating the containers (sudo docker ps -a). It will also show that the containers' status is "created".
 
@@ -208,6 +200,13 @@ or
 
 ![Successfully running squidguard](Documentation/Docker_squidguard_running_ok.jpg)
 
+</ol>
+
+## Download rootCA.crt certificate to your PC
+<ol>
+<li>Open any browser or click on the following link:  <a href="http://wpad.yourdomain.com">wpad.yourdomain.com</a>
+<li>Pick whichever method you want to download the rootCA.crt to your PC.
+<li>After downloading and installing the certificate, you'll have to close the browser window.
 </ol>
 
 ## Open a browser and try it ;-) 
