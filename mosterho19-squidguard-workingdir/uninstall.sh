@@ -1,0 +1,56 @@
+#!/bin/bash
+set -e
+
+echo "============================================================"
+echo " WARNING: This will completely remove the Squid/SquidGuard/"
+echo "          c-icap/ClamAV Docker stack and local directories."
+echo "============================================================"
+read -p "Are you sure you want to uninstall everything? (y/n): " confirm
+
+case "$confirm" in
+[Yy]*)
+    PROJECT_DIR="/opt/mosterho19-squidguard-workingdir"
+
+    # 1. Stop and remove Docker containers, networks, and named volumes
+    if [ -f "$PROJECT_DIR/docker-compose.yml" ]; then
+        echo "Stopping and removing Docker containers and volumes..."
+        cd "$PROJECT_DIR"
+        sudo docker compose down -v --remove-orphans || true
+    fi
+
+    # 2. Remove custom c-icap local image if present
+    echo "Removing local c-icap Docker image (if present)..."
+    sudo docker rmi local/c-icap:latest mosterho19-squidguard-workingdir-c-icap:latest 2>/dev/null || true
+
+    # 3. Disable and remove systemd blacklist update timer/service if installed
+    if systemctl list-unit-files | grep -q "squidguard-update"; then
+        echo "Disabling and removing squidguard-update systemd timer/service..."
+        sudo systemctl disable --now squidguard-update.service squidguard-update.timer 2>/dev/null || true
+        sudo rm -f /etc/systemd/system/squidguard-update.service /etc/systemd/system/squidguard-update.timer
+        sudo systemctl daemon-reload
+        sudo systemctl reset-failed
+    fi
+
+    # 4. Remove /opt working directory and cloned repo in user's home folder
+    echo "Removing $PROJECT_DIR..."
+    sudo rm -rf "$PROJECT_DIR"
+
+    REAL_USER="${SUDO_USER:-$USER}"
+    USER_HOME=$(eval echo "~$REAL_USER")
+    if [ -d "$USER_HOME/mosterho19-squidguard" ]; then
+        echo "Removing $USER_HOME/mosterho19-squidguard..."
+        sudo rm -rf "$USER_HOME/mosterho19-squidguard"
+    fi
+
+    echo ""
+    echo "Server cleanup complete!"
+    echo "REMINDER: On each Windows/client PC where you installed the proxy certificate,"
+    echo "open 'Manage computer certificates' -> 'Trusted Root Certification Authorities',"
+    echo "locate your internal Root CA by its Organization (Issued To) name, and delete it."
+    echo "(Be careful NOT to delete any built-in Windows/system root certificates!)"
+    ;;
+*)
+    echo "Uninstall cancelled."
+    exit 0
+    ;;
+esac

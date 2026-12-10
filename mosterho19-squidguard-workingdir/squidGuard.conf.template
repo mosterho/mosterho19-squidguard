@@ -42,7 +42,7 @@ dest malware {
 acl {
         foo-clients {
                 pass    whitelists !ads !adult !malware all
-                redirect http://${WPAD_HOST}:${WPAD_PORT}/index.html
+                redirect 302:http://${WPAD_HOST}:${WPAD_PORT}/index.html
         }
         default {
                 pass     none
