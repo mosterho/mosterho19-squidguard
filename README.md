@@ -4,12 +4,12 @@ I realize that SquidGuard hasn't been maintained for some time, and the `squidgu
 
 ### Available Branches
 
-| Branch | Features Included |
-| :--- | :--- |
-| **`main`** | Base Squid + SquidGuard + HTTPD block page server |
-| **`wpad`** | Adds WPAD / PAC automatic proxy discovery for network browsers |
-| **`wpad+c-icap`** | Adds `c-icap` (`srv_content_filtering`) for deep HTTP keyword/content inspection |
-| **`wpad+c-icap+ClamAV`** | Adds `ClamAV` (`virus_scan`) for real-time malware and download scanning |
+| Branch                           | Features Included                                                                                       |
+| :------------------------------- | :------------------------------------------------------------------------------------------------------ |
+| **`main`**                       | Base Squid + SquidGuard + HTTPD block page server                                                       |
+| **`wpad`**                       | Adds WPAD / PAC automatic proxy discovery for network browsers                                          |
+| **`wpad+c-icap`**                | Adds `c-icap` (`srv_content_filtering`) for deep HTTP keyword/content inspection                        |
+| **`wpad+c-icap+ClamAV`**         | Adds `ClamAV` (`virus_scan`) for real-time malware and download scanning                                |
 | **`wpad+c-icap+ClamAV+sslbump`** | Adds Squid SSL Bump (`peek` / `splice` / `bump`), Root CA generation, and client certificate onboarding |
 
 > *"The first 90 percent of the code accounts for the first 90 percent of the development time. The remaining 10 percent of the code accounts for the other 90 percent of the development time."* — Tom Cargill
@@ -228,27 +228,33 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
    ```bash
    sudo docker compose exec squidguard bash
    ```
-   * Your prompt will change to something like `root@d36c...:/#` (where `d36c...` is the container ID).
-   * Run `tail /var/log/squidguard/squidGuard.log` to confirm `squidguard ready for requests`, or run standard Linux diagnostics (`top`, `df`, etc.). Type `exit` when finished.
+	Your prompt will change to something like `root@d36c...:/#` (where `d36c...` is the container ID).
+	
+	Run the following:
 
-4. **Permission Note for `squidguard/db`:** If you inspect the full `squidGuard.log`, you may see benign errors near the top from initial startup, followed by success messages at the bottom. If SquidGuard fails to load databases, check permissions on the Ubuntu host inside `/opt/mosterho19-squidguard-workingdir/squidguard/db`: directories should be **`755`**, files **`644`**, and ownership **`proxy:proxy`** (`13:13`).
+	```bash
+	tail /var/log/squidguard/squidGuard.log
+	```
+
+	to confirm `squidguard ready for requests`, or run standard Linux diagnostics (`top`, `df`, etc.). Type `exit` when finished.
+
+1. **Permission Note for `squidguard/db`:** If you inspect the full `squidGuard.log`, you may see benign errors near the top from initial startup, followed by success messages at the bottom. If SquidGuard fails to load databases, check permissions on the Ubuntu host inside `/opt/mosterho19-squidguard-workingdir/squidguard/db`: directories should be **`755`**, files **`644`**, and ownership **`proxy:proxy`** (`13:13`).
 
    ![Successfully running squidguard](Documentation/Docker_squidguard_running_ok.jpg)
 
-5. **Verify `c-icap`, ClamAV, and SSL Bump End-to-End:** Run the following tests from the Ubuntu server to confirm that HTTPS decryption, keyword filtering, and ClamAV virus scanning are all active:
+2. **Verify `c-icap`, ClamAV, and SSL Bump End-to-End:** Run the following tests from the Ubuntu server to confirm that HTTPS decryption, keyword filtering, and ClamAV virus scanning are all active:
 
    * **Test Encrypted HTTPS Content Filtering (`c-icap`):**
      ```bash
-     sudo curl -i --compressed --cacert ./certs/rootCA.crt -x http://localhost:3128 https://example.com
+	 cd /opt/mosterho19-squidguard-workingdir && \ 
+	 sudo curl -i --compressed --cacert ./certs/rootCA.crt -x http://localhost:3128 https://example.com
      ```
      *(Should return **`HTTP/1.1 403 Forbidden`** with `Server: C-ICAP` after decrypting `https://example.com` and matching `"Example Domain"`.)*
 
    * **Test ClamAV Antivirus Scanning (`virus_scan`):**
      ```bash
-     sudo bash -c 'echo "X5O!P%@AP[4\PZX54(P^)7CC)7}\$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!\$H+H*" > ./squidguarderrors/eicar.txt'
-     HOST_IP=\$(hostname -I | awk '{print \$1}')
-     curl -i --compressed -x http://localhost:3128 -H "Cache-Control: no-cache" "http://\${HOST_IP}/eicar.txt"
-     sudo rm -f ./squidguarderrors/eicar.txt
+	 HOST_IP=$(hostname -I | awk '{print $1}')
+	 curl -i --compressed -x http://localhost:3128 -H "Cache-Control: no-cache" "http://${HOST_IP}/eicar.txt"
      ```
      *(Should return **`HTTP/1.1 403 Forbidden`** from `C-ICAP/0.5.10 Antivirus service`.)*
 
@@ -341,7 +347,6 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
 
 
 ## Issues
-## Issues
 
 1. **Resetting / Uninstalling a Failed Test Installation:**
    If you make a configuration mistake or want to wipe everything and start fresh, you can run the included `uninstall.sh` script (or follow the manual steps below):
@@ -362,7 +367,7 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
 
    * **Manual Blacklist Download & Recovery Steps:**
      1. Open a browser and try downloading `blacklists.tar.gz` directly from the [UT Capitole Download Directory](https://dsi.ut-capitole.fr/blacklists/download/) (or the [UT Capitole Blacklists Homepage](https://dsi.ut-capitole.fr/blacklists/index.html) to check if the site is undergoing maintenance).
-     2. As a last resort, download the backup copy from the [Azure Blob Fallback Archive](https://windows.net) to your local `Downloads` folder.
+     2. As a last resort, download the backup copy from the [Azure Blob Fallback Archive](https://blacklistdownload.blob.core.windows.net/blacklist-copy-dsi-ut-capitole/blacklists.tar.gz) to your local `Downloads` folder.
      3. Transfer `blacklists.tar.gz` to `/opt/mosterho19-squidguard-workingdir/squidguard/db` on your Ubuntu server. If you downloaded it on a Windows PC, run:
 
         ```powershell
@@ -386,7 +391,7 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
 
      5. Once the databases finish compiling, [return to the installation steps above](#custom-target).
 
-# Next Steps for this Project
+## Next Steps for this Project
 
 - [x] **Automate nightly blacklist updates** via a CRON job (both on the Ubuntu host and within the Docker container).
   * See **Additional Helpful Scripts** above and [`build_cron_job.md`](./build_cron_job.md) for installation instructions.
