@@ -124,6 +124,8 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
    cd /opt/mosterho19-squidguard-workingdir
    ```
 
+   ![Pic of Initial git clone](./Documentation/screen_caps/squid_initial_copy_folder.jpg)
+
 2. This clones the `wpad+c-icap+ClamAV+sslbump` branch into a `mosterho19-squidguard` folder in your home directory (owned by `root`), including this `README.md` and documentation screenshots. All Docker Compose files, `c-icap` configs, Squid/SquidGuard templates, and helper bash scripts live inside `mosterho19-squidguard-workingdir`.
 3. The second and third commands copy `mosterho19-squidguard-workingdir` into `/opt/` and switch your working directory there.
 4. Because the compressed blacklist archive (`blacklists.tar.gz`) exceeds GitHub's standard file size limits, the compiled SquidGuard database files are not included in the repo—`install-step-two.sh` downloads and builds them automatically later.
@@ -133,7 +135,7 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
    tree -L 3
    ```
 
-   ![Pic of server home folder structure](Documentation/Docker_tree_home.jpg)
+   ![Pic of server home folder structure](Documentation/screen_caps/squid_initial_tree.jpg)
 
 
 ## Overview & Optional Changes to Configuration Files
@@ -162,11 +164,15 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
 
 3. Answer the interactive prompts for your domain name, WPAD/proxy hostnames, email address, and SSL certificate details.
 4. The script automatically runs `generate-certificates.sh` to create your internal Root CA (`rootCA.crt`), Squid SSL Bump bundle (`squidCA.pem`), server certificate, and a client `.p12` certificate bundle (which can be used in the future for certificate-based client proxy authentication instead of usernames and passwords).
+
+   ![Pic of successful step one](Documentation/screen_caps/squid_install_stepone_first.jpg)
 5. It then creates your `.env` file, pulls the upstream images (`squidguard`, `httpd`, and `clamav`), builds the local `c-icap` image, and creates all four containers.
+
+   ![Pic of successful step one](Documentation/screen_caps/squid_install_stepone_second.jpg)
+
 6. At the end, the script displays `sudo docker compose ps -a` showing all four containers in the **`Created`** state:
 
-   ![Pic of successful step one](Documentation/Docker_install_stepone_successful.jpg)
-
+   ![Pic of successful step one](Documentation/screen_caps/squid_install_stepone_third.jpg)
 
 ## Setup Blacklists & Start Containers (`install-step-two.sh`)
 
@@ -177,25 +183,34 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
    ```
 
 2. Answer **`y`** to the single confirmation prompt (*"Are you ready?"*).
-3. A series of commands will run and scroll output quickly across the terminal.
-4. If the `blacklists.tar.gz` download from `ftp.ut-capitole.fr` succeeds, the script compiles the SquidGuard binary `.db` files (see the first screenshot below).
+
+3. A series of commands will run and scroll output quickly across the terminal. Docker Compose starts the stack. **It may take 1–2 minutes on first startup** for `clamav` to finish loading virus definitions and become `healthy` before `c-icap` and `squidguard` start.
+   
+   ![pic of install-step-two initial screen cap](./Documentation/screen_caps/squid_install_steptwo_first.jpg)
+
+4. If the `blacklists.tar.gz` download from `ftp.ut-capitole.fr` succeeds, the script compiles the SquidGuard binary `.db` files.
    * *Note:* The terminal may appear paused while compiling large categories (for example, the `adult` blacklist can take up to 90 seconds to build).
-5. Once the blacklists finish building, Docker Compose starts the stack. **Allow 1–2 minutes on first boot** for `clamav` to finish loading virus definitions and become `healthy` before `c-icap` and `squidguard` start. After a couple of minutes, you should see output similar to the second screenshot below:
 
-   ![Pic of successful blacklist download](Documentation/Docker_install_steptwo_successful.jpg)
+   ![pic of install-step-two initial screen cap](./Documentation/screen_caps/squid_install_steptwo_second.jpg)
 
-   ![Pic of successful blacklist download](Documentation/Docker_install_steptwo_successful2.jpg)
+5. If the primary download from `ftp.ut-capitole.fr` fails, `install-step-two.sh` automatically falls back to downloading a backup `blacklists.tar.gz` archive from Microsoft Azure.
+6. Example screenshot when the primary `ftp.ut-capitole.fr` download fails:
 
-6. If the primary download from `ftp.ut-capitole.fr` fails, `install-step-two.sh` automatically falls back to downloading a backup `blacklists.tar.gz` archive from Microsoft Azure.
-7. Example screenshot when the primary `ftp.ut-capitole.fr` download fails:
+   ![Pic of unsuccessful blacklist download](Documentation/screen_caps/Docker-update-blacklist-failed.jpg)
 
-   ![Pic of unsuccessful blacklist download](Documentation/Docker-update-blacklist-failed.jpg)
+7. If the Microsoft Azure fallback download also fails, jump down to the **[Issues](#issues)** section, follow the manual download instructions, and then return here.<a id="custom-target"></a>
 
-   * If the Microsoft Azure fallback download also fails, jump down to the **[Issues](#issues)** section, follow the manual download instructions, and then return here.<a id="custom-target"></a>
-8. Once the blacklist files are downloaded and compiled **(whether automatically or manually)**, your directory structure will look similar to this:
+8. Once the blacklist files are downloaded and compiled **(whether automatically or manually)**, your results will look similar to this:
 
-   ![Tree view of folder structure](Documentation/Docker_install_steptwo_successful3.jpg)
+   ![Tree view of folder structure](Documentation/screen_caps/squid_install_steptwo_third.jpg)
 
+9.  Perform the following; you should see the following screen capture:
+
+   ```bash
+   tree -L 3
+   ```
+   
+   ![Screen capture after successful install-step-two.sh](./Documentation/screen_caps/squid_install_steptwo_fourth_tree.jpg)
 
 ## Confirm All Services Are Running
 
@@ -205,11 +220,15 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
    sudo docker compose ps -a
    ```
 
+   ![Post install confirmation 1](Documentation/screen_caps/squid_install_post_install_running.jpg)
+
 2. Verify that **SquidGuard** initialized cleanly by checking its log directly from the host:
 
    ```bash
    sudo docker compose exec squidguard tail /var/log/squidguard/squidGuard.log
    ```
+
+   ![Post install confirmation 2](Documentation/screen_caps/squid_install_post_install_running_2.jpg)
    * Confirm the last line reads **`squidguard ready for requests`**.
 
 3. You can also open an interactive shell inside the `squidguard` container using either of these commands:
@@ -233,7 +252,7 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
 
 1. **Permission Note for `squidguard/db`:** If you inspect the full `squidGuard.log`, you may see benign errors near the top from initial startup, followed by success messages at the bottom. If SquidGuard fails to load databases, check permissions on the Ubuntu host inside `/opt/mosterho19-squidguard-workingdir/squidguard/db`: directories should be **`755`**, files **`644`**, and ownership **`proxy:proxy`** (`13:13`).
 
-   ![Successfully running squidguard](Documentation/Docker_squidguard_running_ok.jpg)
+   ![Successfully running squidguard](Documentation/screen_caps/Docker_squidguard_running_ok.jpg)
 
 2. **Verify `c-icap`, ClamAV, and SSL Bump End-to-End:** Run the following tests from the Ubuntu server to confirm that HTTPS decryption, keyword filtering, and ClamAV virus scanning are all active:
 
@@ -272,7 +291,7 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
    * **Firefox:** Open **Settings -> General -> Network Settings** and select **Auto-detect proxy settings for this network** *(do not use "Use system proxy settings" unless Firefox is configured to import Windows enterprise roots)*.
 2. Open a browser and navigate to a blacklisted website (or `https://example.com` to test HTTPS content inspection). You should see your custom block page:
 
-   ![Results of opening a browser and successfully blocking a site](Documentation/Test_squidguard_using_browser.jpg)
+   ![Results of opening a browser and successfully blocking a site](Documentation/screen_caps/squid_install_post_install_squidguarderror_wpad.jpg)
 
 
 ## How to Update the Blacklist or Whitelist
