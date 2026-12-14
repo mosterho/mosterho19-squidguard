@@ -29,7 +29,7 @@ dest ads {
 dest adult {
         domainlist      blacklists/adult/domains
         urllist         blacklists/adult/urls
-        expressionlist  blacklists/expressions
+        expressionlist  blacklists/adult/expressions
 }
 dest malware {
 	domainlist	blacklists/malware/domains
