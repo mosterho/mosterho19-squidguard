@@ -6,10 +6,8 @@ I realize that SquidGuard hasn't been maintained for some time, and the `squidgu
 
 | Branch                           | Features Included                                                                                       |
 | :------------------------------- | :------------------------------------------------------------------------------------------------------ |
-| **`main`**                       | Base Squid + SquidGuard + HTTPD block page server                                                       |
+| **`basic_squidguard`**           | Base Squid + SquidGuard + HTTPD block page server                                                       |
 | **`wpad`**                       | Adds WPAD / PAC automatic proxy discovery for network browsers                                          |
-| **`wpad+c-icap`**                | Adds `c-icap` (`srv_content_filtering`) for deep HTTP keyword/content inspection                        |
-| **`wpad+c-icap+ClamAV`**         | Adds `ClamAV` (`virus_scan`) for real-time malware and download scanning                                |
 | **`wpad+c-icap+ClamAV+sslbump`** | Adds Squid SSL Bump (`peek` / `splice` / `bump`), Root CA generation, and client certificate onboarding |
 
 > *"The first 90 percent of the code accounts for the first 90 percent of the development time. The remaining 10 percent of the code accounts for the other 90 percent of the development time."* — Tom Cargill
@@ -58,15 +56,9 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
 ### Notes
 
 1. Please don't perform a Docker pull directly from a terminal session or the Docker Hub website, as the image won't work as a standalone container. Follow this guide and use the bash scripts from the GitHub repository to build and configure the stack.
-2. **UPDATE (2 Nov 2026):** Removed all references to running server scripts from a home folder (still referenced for certain temporary downloads).
-3. **UPDATE (3 Nov 2026):** Changed all script installation paths from `/usr/src` to `/opt`.
-4. **UPDATE (4 Nov 2026):** Updated bash scripts to clone directly from GitHub on the Ubuntu server instead of downloading a `.zip` archive from the browser.
-5. **UPDATE (10 Nov 2026):** Added automatic container restarts after system reboot using Docker Compose and `docker-compose.yml`.
-6. **UPDATE (28 Nov 2026):** Added branch `'wpad'` — updated scripts to prompt interactively for configuration values (instead of manually editing `.env` and `docker-compose.yml`) and enabled WPAD automatic proxy discovery.
-7. **UPDATE (5 Dec 2026):** Added branch `'wpad+c-icap'` — added `c-icap` (`srv_content_filtering`) for deep HTTP content inspection alongside SquidGuard.
-8. **UPDATE (7 Dec 2026):** Added branch `'wpad+c-icap+ClamAV'` — integrated ClamAV (`virus_scan`) with `c-icap` for real-time malware and download scanning.
-9. **UPDATE (9 Dec 2026):** Added branch `'wpad+c-icap+ClamAV+sslbump'` — enabled Squid SSL Bump (`peek`, `splice`, and `bump`), automated Root CA/client certificate generation, and updated the Bootstrap block page with `rootCA.crt` and Windows PowerShell auto-installer downloads.
-10. If screenshots do not render on Docker Hub, view the README directly in the [GitHub repository](https://github.com/mosterho/mosterho19-squidguard).
+2. **UPDATE (28 Nov 2026):** Added branch `'wpad'` — updated scripts to prompt interactively for configuration values (instead of manually editing `.env` and `docker-compose.yml`) and enabled WPAD automatic proxy discovery.
+3. **UPDATE (9 Dec 2026):** Added branch `'wpad+c-icap+ClamAV+sslbump'` — enabled Squid SSL Bump (`peek`, `splice`, and `bump`), automated Root CA/client certificate generation, and updated the Bootstrap block page with `rootCA.crt` and Windows PowerShell auto-installer downloads.
+4. If screenshots do not render on Docker Hub, view the README directly in the [GitHub repository](https://github.com/mosterho/mosterho19-squidguard).
 
 > **Disclaimer:** AI assistance was used to review and enhance custom scripts and configurations (such as interactive prompts, file/directory existence checks, and ICAP/SSL Bump wiring), built on top of the core architecture and scripts written by the author.
 
@@ -76,7 +68,7 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
 1. **Prepare Ubuntu Server:** Install Ubuntu Server, apply the latest updates, and install Docker Compose along with the prerequisite packages (a reboot may be required).
 2. **Plan DNS / DHCP Records:** Identify the DNS (`A` / `CNAME`) and/or DHCP Option 252 records needed for `wpad` and `proxy` on your network.
 3. **Clone the Repository:** Download the `wpad+c-icap+ClamAV+sslbump` branch from GitHub and copy `mosterho19-squidguard-workingdir` to `/opt/`.
-4. **Review Configuration Files (Optional):** Review `squid.conf` (such as `no_bump_domains`) or `generate-certificates.sh` if you want to customize defaults; otherwise, all scripts prompt interactively during setup.
+4. **Review Configuration Files (Optional):** Review `squid.conf` (such as `no_bump_domains` and `dns_nameservers`) or `generate-certificates.sh` if you want to customize defaults; otherwise, all scripts prompt interactively during setup.
 5. **Generate Certificates & Create Containers:** Run `sudo bash install-step-one.sh` to configure `.env`, generate your Root CA and server/client certificates, build `c-icap`, and pull/create the containers.
 6. **Build Blacklists & Start the Stack:** Run `sudo bash install-step-two.sh` to download and compile the SquidGuard blacklists and launch all services.
    * *Note:* See the **Issues** section if the blacklist download from either upstream site fails.
@@ -126,6 +118,7 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
 1. Make sure you are in your `/home/<user>` directory on the Ubuntu server, then run the following commands (include `sudo`!):
 
    ```bash
+   cd 
    sudo git clone -b wpad+c-icap+ClamAV+sslbump https://github.com/mosterho/mosterho19-squidguard && \
    sudo cp -r mosterho19-squidguard/mosterho19-squidguard-workingdir/ /opt/ && \
    cd /opt/mosterho19-squidguard-workingdir
