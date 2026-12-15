@@ -261,7 +261,7 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
 	 cd /opt/mosterho19-squidguard-workingdir 
 	 sudo curl -i --compressed --cacert ./certs/rootCA.crt -x http://localhost:3128 https://example.com
      ```
-     *(Should return **`HTTP/1.1 403 Forbidden`** with `Server: C-ICAP` after decrypting `https://example.com` and matching `"Example Domain"`.)*
+     *(Should return **`HTTP/1.1 200 OK`** with `Server: C-ICAP` after decrypting `https://example.com` and matching `"Example Domain"`.)*
 
    * **Test ClamAV Antivirus Scanning (`virus_scan`):**
      ```bash
