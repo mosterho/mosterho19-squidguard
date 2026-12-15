@@ -4,11 +4,11 @@ I realize that SquidGuard hasn't been maintained for some time, and the `squidgu
 
 ### Available Branches
 
-| Branch                           | Features Included                                                                                       |
-| :------------------------------- | :------------------------------------------------------------------------------------------------------ |
-| **`basic_squidguard`**           | Base Squid + SquidGuard + HTTPD block page server                                                       |
-| **`wpad`**                       | Adds WPAD / PAC automatic proxy discovery for network browsers                                          |
-| **`wpad+c-icap+ClamAV+sslbump`** | Adds Squid SSL Bump (`peek` / `splice` / `bump`), Root CA generation, and client certificate onboarding |
+| Branch                           | Version | Features Included                                                                                       |
+| :------------------------------- | :-------| :------------------------------------------------------------------------------------------------------ |
+| **`basic_squidguard`**           |   1.0   | Base Squid + SquidGuard + HTTPD block page server                                                       |
+| **`wpad`**                       |   2.0   | Adds WPAD / PAC automatic proxy discovery for network browsers                                          |
+| **`wpad+c-icap+ClamAV+sslbump`** |   3.0   | Adds Squid SSL Bump (`peek` / `splice` / `bump`), Root CA generation, and client certificate onboarding |
 
 > *"The first 90 percent of the code accounts for the first 90 percent of the development time. The remaining 10 percent of the code accounts for the other 90 percent of the development time."* — Tom Cargill
 
@@ -174,7 +174,7 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
 
    ![Pic of successful step one](Documentation/screen_caps/squid_install_stepone_third.jpg)
 
-## Setup Blacklists & Start Containers (`install-step-two.sh`)
+## Setup Blacklists & Start Containers
 
 1. Run the second installation script:
 
@@ -250,11 +250,11 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
 
 	to confirm `squidguard ready for requests`, or run standard Linux diagnostics (`top`, `df`, etc.). Type `exit` when finished.
 
-1. **Permission Note for `squidguard/db`:** If you inspect the full `squidGuard.log`, you may see benign errors near the top from initial startup, followed by success messages at the bottom. If SquidGuard fails to load databases, check permissions on the Ubuntu host inside `/opt/mosterho19-squidguard-workingdir/squidguard/db`: directories should be **`755`**, files **`644`**, and ownership **`proxy:proxy`** (`13:13`).
+4. **Permission Note for `squidguard/db`:** If you inspect the full `squidGuard.log`, you may see benign errors near the top from initial startup, followed by success messages at the bottom. If SquidGuard fails to load databases, check permissions on the Ubuntu host inside `/opt/mosterho19-squidguard-workingdir/squidguard/db`: directories should be **`755`**, files **`644`**, and ownership **`proxy:proxy`** (`13:13`).
 
    ![Successfully running squidguard](Documentation/screen_caps/Docker_squidguard_running_ok.jpg)
 
-2. **Verify `c-icap`, ClamAV, and SSL Bump End-to-End:** Run the following tests from the Ubuntu server to confirm that HTTPS decryption, keyword filtering, and ClamAV virus scanning are all active:
+5. **Verify `c-icap`, ClamAV, and SSL Bump End-to-End:** Run the following tests from the Ubuntu server to confirm that HTTPS decryption, keyword filtering, and ClamAV virus scanning are all active:
 
    * **Test Encrypted HTTPS Content Filtering (`c-icap`):**
      ```bash
