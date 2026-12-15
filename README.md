@@ -258,7 +258,7 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
 
    * **Test Encrypted HTTPS Content Filtering (`c-icap`):**
      ```bash
-	 cd /opt/mosterho19-squidguard-workingdir && \ 
+	 cd /opt/mosterho19-squidguard-workingdir 
 	 sudo curl -i --compressed --cacert ./certs/rootCA.crt -x http://localhost:3128 https://example.com
      ```
      *(Should return **`HTTP/1.1 403 Forbidden`** with `Server: C-ICAP` after decrypting `https://example.com` and matching `"Example Domain"`.)*
@@ -372,6 +372,7 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
    ```
 
    * **What `uninstall.sh` cleans up automatically:**
+     * Backs up/copies certificates from `/opt/mosterho19-squidguard-workingdir/certs` to your `$HOME/mosterho19-squidguard-certs-backup` (in case they're needed).
      * Stops and removes all Docker containers, networks, and volumes (`docker compose down -v`).
      * Disables and removes `/etc/systemd/system/squidguard-update.service` and `squidguard-update.timer` (if configured), then reloads `systemd`.
      * Deletes `/opt/mosterho19-squidguard-workingdir` and `~/mosterho19-squidguard`.

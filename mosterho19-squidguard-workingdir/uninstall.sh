@@ -11,6 +11,13 @@ case "$confirm" in
 [Yy]*)
     PROJECT_DIR="/opt/mosterho19-squidguard-workingdir"
 
+    # 0. Copy certificates in case you want to keep them
+    if [ -d "$PROJECT_DIR/certs" ]; then
+        echo "Copying certificates to $HOME/mosterho19-squidguard-certs-backup..."
+        mkdir -p "$HOME/mosterho19-squidguard-certs-backup"
+        cp -r "$PROJECT_DIR/certs" "$HOME/mosterho19-squidguard-certs-backup/"
+    fi
+
     # 1. Stop and remove Docker containers, networks, and named volumes
     if [ -f "$PROJECT_DIR/docker-compose.yml" ]; then
         echo "Stopping and removing Docker containers and volumes..."
