@@ -275,6 +275,10 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
      sudo docker exec c-icap tail -n 10 /var/log/c-icap/server.log
      sudo docker exec c-icap tail -n 10 /var/log/c-icap/access.log
      ```
+   * **If Copying a New Version on Top of an Old One:**
+     ```bash
+     docker compose up -d --force-recreate
+     ```
 
 ## Download & Install `rootCA.crt` on Client PCs
 
