@@ -11,12 +11,14 @@ case "$confirm" in
 [Yy]*)
     PROJECT_DIR="/opt/mosterho19-squidguard-workingdir"
     REAL_USER="${SUDO_USER:-$USER}"
-    USER_HOME=$(eval echo "~$REAL_USER")
+    ##USER_HOME=$(eval echo "~$REAL_USER")
     if [ -n "$SUDO_USER" ]; then
-        REAL_HOME=$(getent passwd "$SUDO_USER" | cut -d: -f6)
+        REAL_HOME=$(getent passwd "$REAL_USER" | cut -d: -f6)
     else
         REAL_HOME="$HOME"
     fi
+    echo "real user is $REAL_USER"
+    echo "real home is $REAL_HOME"
 
     # 1. Copy certificates and whitelist in case you want to keep them
     if [ -d "$PROJECT_DIR/certs" ]; then
@@ -55,9 +57,9 @@ case "$confirm" in
     echo "Removing $PROJECT_DIR..."
     sudo rm -rf "$PROJECT_DIR"
 
-    if [ -d "$USER_HOME/mosterho19-squidguard" ]; then
-        echo "Removing $USER_HOME/mosterho19-squidguard..."
-        sudo rm -rf "$USER_HOME/mosterho19-squidguard"
+    if [ -d "$REAL_HOME/mosterho19-squidguard" ]; then
+        echo "Removing $REAL_HOME/mosterho19-squidguard..."
+        sudo rm -rf "$REAL_HOME/mosterho19-squidguard"
     fi
 
     echo ""
