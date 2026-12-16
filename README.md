@@ -261,7 +261,7 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
 	 cd /opt/mosterho19-squidguard-workingdir 
 	 sudo curl -i --compressed --cacert ./certs/rootCA.crt -x http://localhost:3128 https://example.com
      ```
-     *(Should return **`HTTP/1.1 200 OK`** with `Server: C-ICAP` after decrypting `https://example.com` and matching `"Example Domain"`.)*
+     *(Should return **`HTTP/1.1 403 Forbidden`** with `Server: C-ICAP` after decrypting `https://example.com` and matching `"Example Domain"`.)*
 
    * **Test ClamAV Antivirus Scanning (`virus_scan`):**
      ```bash
@@ -275,6 +275,8 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
      sudo docker exec c-icap tail -n 10 /var/log/c-icap/server.log
      sudo docker exec c-icap tail -n 10 /var/log/c-icap/access.log
      ```
+     *(If the above `Test ClamAV Antivirus Scanning` commands were run, should return **`VIRUS DETECTED: Eicar-Test-Signature`** from `C-ICAP/0.5.10 Antivirus service`.)*
+
    * **If Copying a New Version on Top of an Old One:**
      ```bash
      docker compose up -d --force-recreate
