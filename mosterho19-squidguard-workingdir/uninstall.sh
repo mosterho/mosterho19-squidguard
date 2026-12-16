@@ -11,25 +11,30 @@ case "$confirm" in
 [Yy]*)
     PROJECT_DIR="/opt/mosterho19-squidguard-workingdir"
 
-    # 0. Copy certificates in case you want to keep them
+    # 1. Copy certificates and whitelist in case you want to keep them
     if [ -d "$PROJECT_DIR/certs" ]; then
         echo "Copying certificates to $HOME/mosterho19-squidguard-certs-backup..."
         mkdir -p "$HOME/mosterho19-squidguard-certs-backup"
         cp -r "$PROJECT_DIR/certs" "$HOME/mosterho19-squidguard-certs-backup/"
     fi
+    if [ -d "$PROJECT_DIR/squidguard/db/whitelists/domains" ]; then
+        echo "Copying whitelist to $HOME/mosterho19-squidguard-whitelist-backup..."
+        mkdir -p "$HOME/mosterho19-squidguard-whitelist-backup"
+        cp -r "$PROJECT_DIR/squidguard/db/whitelists/domains" "$HOME/mosterho19-squidguard-whitelist-backup/"
+    fi
 
-    # 1. Stop and remove Docker containers, networks, and named volumes
+    # 2. Stop and remove Docker containers, networks, and named volumes
     if [ -f "$PROJECT_DIR/docker-compose.yml" ]; then
         echo "Stopping and removing Docker containers and volumes..."
         cd "$PROJECT_DIR"
         sudo docker compose down -v --remove-orphans || true
     fi
 
-    # 2. Remove custom c-icap local image if present
+    # 3. Remove custom c-icap local image if present
     echo "Removing local c-icap Docker image (if present)..."
     sudo docker rmi local/c-icap:latest mosterho19-squidguard-workingdir-c-icap:latest 2>/dev/null || true
 
-    # 3. Disable and remove systemd blacklist update timer/service if installed
+    # 4. Disable and remove systemd blacklist update timer/service if installed
     if systemctl list-unit-files | grep -q "squidguard-update"; then
         echo "Disabling and removing squidguard-update systemd timer/service..."
         sudo systemctl disable --now squidguard-update.service squidguard-update.timer 2>/dev/null || true
@@ -38,7 +43,7 @@ case "$confirm" in
         sudo systemctl reset-failed
     fi
 
-    # 4. Remove /opt working directory and cloned repo in user's home folder
+    # 5. Remove /opt working directory and cloned repo in user's home folder
     echo "Removing $PROJECT_DIR..."
     sudo rm -rf "$PROJECT_DIR"
 
