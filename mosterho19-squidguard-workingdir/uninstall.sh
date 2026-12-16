@@ -10,17 +10,24 @@ read -p "Are you sure you want to uninstall everything? (y/n): " confirm
 case "$confirm" in
 [Yy]*)
     PROJECT_DIR="/opt/mosterho19-squidguard-workingdir"
+    REAL_USER="${SUDO_USER:-$USER}"
+    USER_HOME=$(eval echo "~$REAL_USER")
+    if [ -n "$SUDO_USER" ]; then
+        REAL_HOME=$(getent passwd "$SUDO_USER" | cut -d: -f6)
+    else
+        REAL_HOME="$HOME"
+    fi
 
     # 1. Copy certificates and whitelist in case you want to keep them
     if [ -d "$PROJECT_DIR/certs" ]; then
-        echo "Copying certificates to $HOME/mosterho19-squidguard-certs-backup..."
-        mkdir -p "$HOME/mosterho19-squidguard-certs-backup"
-        sudo cp -r "$PROJECT_DIR/certs" "$HOME/mosterho19-squidguard-certs-backup/"
+        echo "Copying certificates to $REAL_HOME/mosterho19-squidguard-certs-backup..."
+        mkdir -p "$REAL_HOME/mosterho19-squidguard-certs-backup"
+        sudo cp -r "$PROJECT_DIR/certs" "$REAL_HOME/mosterho19-squidguard-certs-backup/"
     fi
     if [ -d "$PROJECT_DIR/squidguard/db/whitelists" ]; then
-        echo "Copying whitelist to $HOME/mosterho19-squidguard-whitelist-backup..."
-        mkdir -p "$HOME/mosterho19-squidguard-whitelist-backup"
-        sudo cp -r "$PROJECT_DIR/squidguard/db/whitelists/domains" "$HOME/mosterho19-squidguard-whitelist-backup/"
+        echo "Copying whitelist to $REAL_HOME/mosterho19-squidguard-whitelist-backup..."
+        mkdir -p "$REAL_HOME/mosterho19-squidguard-whitelist-backup"
+        sudo cp -r "$PROJECT_DIR/squidguard/db/whitelists/domains" "$REAL_HOME/mosterho19-squidguard-whitelist-backup/"
     fi
 
     # 2. Stop and remove Docker containers, networks, and named volumes
@@ -35,7 +42,6 @@ case "$confirm" in
     sudo docker rmi local/c-icap:latest mosterho19-squidguard-workingdir-c-icap:latest 2>/dev/null || true
     sudo docker rmi clamav/clamav httpd mosterho19/squidguard
 
-
     # 4. Disable and remove systemd blacklist update timer/service if installed
     if systemctl list-unit-files | grep -q "squidguard-update"; then
         echo "Disabling and removing squidguard-update systemd timer/service..."
@@ -49,8 +55,6 @@ case "$confirm" in
     echo "Removing $PROJECT_DIR..."
     sudo rm -rf "$PROJECT_DIR"
 
-    REAL_USER="${SUDO_USER:-$USER}"
-    USER_HOME=$(eval echo "~$REAL_USER")
     if [ -d "$USER_HOME/mosterho19-squidguard" ]; then
         echo "Removing $USER_HOME/mosterho19-squidguard..."
         sudo rm -rf "$USER_HOME/mosterho19-squidguard"
