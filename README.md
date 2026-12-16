@@ -118,7 +118,7 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
 1. Make sure you are in your `/home/<user>` directory on the Ubuntu server, then run the following commands (include `sudo`!):
 
    ```bash
-   cd 
+   cd $HOME
    sudo git clone -b wpad+c-icap+ClamAV+sslbump https://github.com/mosterho/mosterho19-squidguard && \
    sudo cp -r mosterho19-squidguard/mosterho19-squidguard-workingdir/ /opt/ && \
    cd /opt/mosterho19-squidguard-workingdir
