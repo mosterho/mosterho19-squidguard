@@ -63,7 +63,7 @@ while true; do
         echo "Creating .env file in $PROJECT_DIR..."
         cat <<EOF >.env
 # Domain and host configuration for WPAD and Squid Proxy
-VERSION="3.0"
+VERSION=3.0
 DOMAIN_NAME=${DOMAIN_NAME}
 WPAD_HOST=${WPAD_HOST}
 WPAD_PORT=80
