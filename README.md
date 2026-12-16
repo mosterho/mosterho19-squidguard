@@ -279,7 +279,7 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
 
    * **If Copying a New Version on Top of an Old One:**
      ```bash
-     docker compose up -d --force-recreate
+     sudo docker compose up -d --force-recreate
      ```
 
 ## Download & Install `rootCA.crt` on Client PCs

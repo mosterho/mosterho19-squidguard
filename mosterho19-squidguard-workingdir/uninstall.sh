@@ -15,12 +15,12 @@ case "$confirm" in
     if [ -d "$PROJECT_DIR/certs" ]; then
         echo "Copying certificates to $HOME/mosterho19-squidguard-certs-backup..."
         mkdir -p "$HOME/mosterho19-squidguard-certs-backup"
-        cp -r "$PROJECT_DIR/certs" "$HOME/mosterho19-squidguard-certs-backup/"
+        sudo cp -r "$PROJECT_DIR/certs" "$HOME/mosterho19-squidguard-certs-backup/"
     fi
-    if [ -d "$PROJECT_DIR/squidguard/db/whitelists/domains" ]; then
+    if [ -d "$PROJECT_DIR/squidguard/db/whitelists" ]; then
         echo "Copying whitelist to $HOME/mosterho19-squidguard-whitelist-backup..."
         mkdir -p "$HOME/mosterho19-squidguard-whitelist-backup"
-        cp -r "$PROJECT_DIR/squidguard/db/whitelists/domains" "$HOME/mosterho19-squidguard-whitelist-backup/"
+        sudo cp -r "$PROJECT_DIR/squidguard/db/whitelists/domains" "$HOME/mosterho19-squidguard-whitelist-backup/"
     fi
 
     # 2. Stop and remove Docker containers, networks, and named volumes
@@ -33,6 +33,8 @@ case "$confirm" in
     # 3. Remove custom c-icap local image if present
     echo "Removing local c-icap Docker image (if present)..."
     sudo docker rmi local/c-icap:latest mosterho19-squidguard-workingdir-c-icap:latest 2>/dev/null || true
+    sudo docker rmi clamav/clamav httpd mosterho19/squidguard
+
 
     # 4. Disable and remove systemd blacklist update timer/service if installed
     if systemctl list-unit-files | grep -q "squidguard-update"; then
