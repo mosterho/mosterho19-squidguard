@@ -4,13 +4,17 @@
 ######################################################################################################
 
 ## Prompt for schedule with defaults
-read -rp "Enter days of the week (e.g., Mon..Fri or Wed,Sat) [Wed,Sat]: " TIMER_DAYS
+read -rp "Enter days of the week (e.g., Mon..Fri, Wed,Sat, or daily) [Wed,Sat]: " TIMER_DAYS
 TIMER_DAYS=${TIMER_DAYS:-Wed,Sat}
 
 read -rp "Enter time of day in 24-hour format (HH:MM:SS) [02:00:00]: " TIMER_TIME
 TIMER_TIME=${TIMER_TIME:-02:00:00}
 
-ON_CALENDAR="${TIMER_DAYS} *-*-* ${TIMER_TIME}"
+if [[ "${TIMER_DAYS,,}" == "daily" || "${TIMER_DAYS,,}" == "everyday" ]]; then
+    ON_CALENDAR="*-*-* ${TIMER_TIME}"
+else
+    ON_CALENDAR="${TIMER_DAYS} *-*-* ${TIMER_TIME}"
+fi
 
 ## Validate syntax before modifying system files
 if ! systemd-analyze calendar "$ON_CALENDAR" >/dev/null 2>&1; then

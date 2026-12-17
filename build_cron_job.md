@@ -1,41 +1,70 @@
-# Create a CRON job or systemd service to update the blacklists
+# Automate Blacklist Updates (CRON Job or systemd Timer)
 
-## To create a CRON job, start with the following:
+You can automate SquidGuard blacklist updates using either a traditional **root CRON job** or a **`systemd` service and timer** (recommended for Ubuntu Server, as it integrates with `journalctl` logging and includes a setup script).
 
-<ul><li>If CRON is to run as root, CRON requires the "executable" flag set on chmod. 
-<li>Set the present working directory to /opt/mosterho19-squidguard-workingdir. 
-<li>Run the following: 
+---
 
-`sudo chmod 755 /opt/mosterho19-squidguard-workingdir/*.sh `
+## Option 1: Using a `systemd` Service & Timer (Recommended)
 
-</ul>
+An interactive helper script is included to configure and enable the `systemd` timer for you.
 
-## Select one of the following:
-Run crontab -e and add the line to the bottom of the file. 
+1. Switch to the working directory and run the setup script with `sudo`:
+   ```bash
+   cd /opt/mosterho19-squidguard-workingdir && sudo bash build-blacklist-systemd-job.sh
+   ```
 
-`0 2 * * * (/opt/mosterho19-squidguard-workingdir/update-blacklist.sh && echo "$(date): Job completed successfully") >> /var/log/update-blacklist.log 2>&1`
+2. Follow the interactive prompts to choose:
+   * Which **days of the week** to run the update
+   * Which **hour of the day** to run the update
+   * Whether to **run the update immediately** after creating the timer
 
-or run the following script in a terminal session:
+### Useful `systemd` Monitoring Commands
 
-`(sudo crontab -l 2>/dev/null; echo '0 2 * * WED,SAT (/opt/mosterho19-squidguard-workingdir/update-blacklist.sh && echo "$(date): Job completed successfully") >> /var/log/update-blacklist.log 2>&1') | sudo crontab - `
+* **Check when the timer last ran and when it runs next:**
+  ```bash
+  systemctl list-timers squidguard-update.timer
+  ```
 
-or run the following in a terminal session to add a job in the /etc/cron.d folder
+* **View update logs with automatic timestamps:**
+  ```bash
+  sudo journalctl -u squidguard-update.service
+  ```
 
-`echo '0 2 * * WED,SAT root (/opt/mosterho19-squidguard-workingdir/update-blacklist.sh && echo "$(date): Job completed successfully") >> /var/log/update-blacklist.log 2>&1' | sudo tee /etc/cron.d/squidguard-update > /dev/null`
+---
 
+## Option 2: Using a Root CRON Job
 
-## If you want to create a systemd service rather than CRON job 
-Run the following:
+If you prefer `cron` over `systemd`, follow these steps:
 
-`bash build-blacklist-systemd-job.sh`
+### Step 1: Set Script Permissions
 
-This will prompt you for the days of the week and hours of the day to run the service. Once the service is created, a third prompt will ask if the service should be run now.
+Ensure all `.sh` scripts in `/opt/mosterho19-squidguard-workingdir` have the executable bit set:
 
-##  Extra commands to know:
-See when it last ran and when it runs next: 
+```bash
+cd /opt/mosterho19-squidguard-workingdir && sudo chmod 755 /opt/mosterho19-squidguard-workingdir/*.sh
+```
 
-`systemctl list-timers squidguard-update.timer`
+### Step 2: Choose One Installation Method
 
-To check logs with automatic timestamps: 
+All three examples below schedule the update for **2:00 AM every Wednesday and Saturday** (`0 2 * * WED,SAT`) and log output to `/var/log/update-blacklist.log`:
 
-`sudo journalctl -u squidguard-update.service`
+* **Method A — Edit `root`'s crontab interactively:**
+  Run `sudo crontab -e` *(be sure to include `sudo` so the job runs as `root`)* and add this line to the bottom of the file:
+  ```cron
+  0 2 * * WED,SAT (/opt/mosterho19-squidguard-workingdir/update-blacklist.sh && echo "\$(date): Job completed successfully") >> /var/log/update-blacklist.log 2>&1
+  ```
+
+* **Method B — Append to `root`'s crontab via a one-line command:**
+  ```bash
+  (sudo crontab -l 2>/dev/null; echo '0 2 * * WED,SAT (/opt/mosterho19-squidguard-workingdir/update-blacklist.sh && echo "\$(date): Job completed successfully") >> /var/log/update-blacklist.log 2>&1') | sudo crontab -
+  ```
+
+* **Method C — Drop a job file into `/etc/cron.d/`:**
+  ```bash
+  echo '0 2 * * WED,SAT root (/opt/mosterho19-squidguard-workingdir/update-blacklist.sh && echo "\$(date): Job completed successfully") >> /var/log/update-blacklist.log 2>&1' | sudo tee /etc/cron.d/squidguard-update > /dev/null
+  ```
+
+* **Verify CRON logs:**
+  ```bash
+  tail -n 25 /var/log/update-blacklist.log
+  ```
