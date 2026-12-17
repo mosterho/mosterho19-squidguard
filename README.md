@@ -116,9 +116,7 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
    * **`squidguarderrors/`** — Web root served by the `httpd` container and contains the Bootstrap block page (`index.html`)
    * **Helper `.sh` scripts** — You should not need to manually edit any `.sh` files, as they read your environment variables from `.env` generated during `install-step-one.sh`.
 
-**********
-left off updating here 12/16/2026
-**********
+
 ## Create Docker Containers
 
 1. Make sure you are inside `/opt/mosterho19-squidguard-workingdir` and have `sudo` privileges.
@@ -128,11 +126,10 @@ left off updating here 12/16/2026
    sudo bash install-step-one.sh
    ```
 
-3. Answer the interactive prompts for your domain name, WPAD/proxy hostnames, email address, and SSL certificate details.
-4. The script automatically runs `generate-certificates.sh` to create your internal Root CA (`rootCA.crt`), Squid SSL Bump bundle (`squidCA.pem`), server certificate, and a client `.p12` certificate bundle (which can be used in the future for certificate-based client proxy authentication instead of usernames and passwords).
+3. Answer the interactive prompts for your domain name, WPAD/proxy hostnames, and email address.
 
    ![Pic of successful step one](Documentation/screen_caps/squid_install_stepone_first.jpg)
-5. It then creates your `.env` file, pulls the upstream images (`squidguard`, `httpd`, and `clamav`), builds the local `c-icap` image, and creates all four containers.
+5. It then creates your `.env` file, pulls the upstream images (`squidguard` and `httpd`), and creates all containers.
 
    ![Pic of successful step one](Documentation/screen_caps/squid_install_stepone_second.jpg)
 
@@ -150,7 +147,7 @@ left off updating here 12/16/2026
 
 2. Answer **`y`** to the single confirmation prompt (*"Are you ready?"*).
 
-3. A series of commands will run and scroll output quickly across the terminal. Docker Compose starts the stack. **It may take 1–2 minutes on first startup** for `clamav` to finish loading virus definitions and become `healthy` before `c-icap` and `squidguard` start.
+3. A series of commands will run and scroll output quickly across the terminal. Docker Compose starts the stack.
    
    ![pic of install-step-two initial screen cap](./Documentation/screen_caps/squid_install_steptwo_first.jpg)
 
@@ -180,7 +177,7 @@ left off updating here 12/16/2026
 
 ## Confirm All Services Are Running
 
-1. Confirm that all four containers (`clamav`, `c-icap`, `squidguard`, and `httpd`) are up and healthy:
+1. Confirm that the two containers (`squidguard` and `httpd`) are up:
 
    ```bash
    sudo docker compose ps -a
@@ -220,48 +217,12 @@ left off updating here 12/16/2026
 
    ![Successfully running squidguard](Documentation/screen_caps/Docker_squidguard_running_ok.jpg)
 
-5. **Verify `c-icap`, ClamAV, and SSL Bump End-to-End:** Run the following tests from the Ubuntu server to confirm that HTTPS decryption, keyword filtering, and ClamAV virus scanning are all active:
-
-   * **Test Encrypted HTTPS Content Filtering (`c-icap`):**
-     ```bash
-	 cd /opt/mosterho19-squidguard-workingdir 
-	 sudo curl -i --compressed --cacert ./certs/rootCA.crt -x http://localhost:3128 https://example.com
-     ```
-     *(Should return **`HTTP/1.1 403 Forbidden`** with `Server: C-ICAP` after decrypting `https://example.com` and matching `"Example Domain"`.)*
-
-   * **Test ClamAV Antivirus Scanning (`virus_scan`):**
-     ```bash
-	 HOST_IP=$(hostname -I | awk '{print $1}')
-	 curl -i --compressed -x http://localhost:3128 -H "Cache-Control: no-cache" "http://${HOST_IP}/eicar.txt"
-     ```
-     *(Should return **`HTTP/1.1 403 Forbidden`** from `C-ICAP/0.5.10 Antivirus service`.)*
-
-   * **Check `c-icap` & ClamAV Logs:**
-     ```bash
-     sudo docker exec c-icap tail -n 10 /var/log/c-icap/server.log
-     sudo docker exec c-icap tail -n 10 /var/log/c-icap/access.log
-     ```
-     *(If the above `Test ClamAV Antivirus Scanning` commands were run, should return **`VIRUS DETECTED: Eicar-Test-Signature`** from `C-ICAP/0.5.10 Antivirus service`.)*
-
-   * **If Copying a New Version on Top of an Old One:**
-     ```bash
-     sudo docker compose up -d --force-recreate
-     ```
-
-## Download & Install `rootCA.crt` on Client PCs
-
-1. Open any browser on a client PC and navigate to **`http://wpad`** (or **`http://wpad.<yourdomain>`**).
-2. Choose your preferred installation method from the onboarding card:
-   * **Windows (Automated):** Download **`install-proxy-cert.ps1`**, right-click the file, and select **Run with PowerShell** to silently install the Root CA into the Local Machine Trusted Root store and configure Firefox automatically.
-   * **Manual (`rootCA.crt`):** Download **`rootCA.crt`** and import it into your operating system's **Trusted Root Certification Authorities** store (see the on-page instructions for Windows, macOS, and Linux).
-3. Close and reopen all browser windows so the new Root CA trust settings take effect.
-
 ## Open a Browser and Try It ;-)
 
 1. Configure your client device for **WPAD automatic proxy discovery**:
    * **Windows:** Open **Settings -> Network & internet -> Proxy** and turn **Automatically detect settings** **On** (leave *Use setup script* and *Manual proxy setup* off).
    * **Firefox:** Open **Settings -> General -> Network Settings** and select **Auto-detect proxy settings for this network** *(do not use "Use system proxy settings" unless Firefox is configured to import Windows enterprise roots)*.
-2. Open a browser and navigate to a blacklisted website (or `https://example.com` to test HTTPS content inspection). You should see your custom block page:
+2. Open a browser and navigate to a blacklisted website. You should see your custom block page:
 
    ![Results of opening a browser and successfully blocking a site](Documentation/screen_caps/squid_install_post_install_squidguarderror_wpad.jpg)
 
@@ -325,8 +286,7 @@ left off updating here 12/16/2026
 ## Additional Helpful Scripts
 
 1. **`access-docker-container.sh`** — Opens an interactive terminal shell inside the currently running `squidguard` container.
-2. **`generate-certificates.sh`** — Invoked automatically by `install-step-one.sh`, or can be run standalone later if you need to rotate your Root CA or issue new client `.p12` certificates.
-3. **[`build_cron_job.md`](./build_cron_job.md)** — Documents several methods for scheduling a nightly cron job or systemd timer to run `update-blacklist.sh` automatically.
+2. **[`build_cron_job.md`](./build_cron_job.md)** — Documents several methods for scheduling a nightly cron job or systemd timer to run `update-blacklist.sh` automatically.
    * *Note:* If the upstream download from `ftp.ut-capitole.fr` temporarily fails during a scheduled run, the job will log an error even when your cron/systemd configuration is completely valid.
 
 
@@ -344,7 +304,6 @@ left off updating here 12/16/2026
      * Stops and removes all Docker containers, networks, and volumes (`docker compose down -v`).
      * Disables and removes `/etc/systemd/system/squidguard-update.service` and `squidguard-update.timer` (if configured), then reloads `systemd`.
      * Deletes `/opt/mosterho19-squidguard-workingdir` and `~/mosterho19-squidguard`.
-   * **Client PC Cleanup (Manual):** On any Windows PC where you installed the proxy certificate, open **Manage computer certificates** (`certlm.msc`) -> **Trusted Root Certification Authorities**, locate the certificate matching your Organization (*Issued To*) name, and delete it. *(Be careful **not** to delete any built-in OS certificates.)*
 
 2. **IMPORTANT — Upstream Blacklist Download Reliability (`ftp.ut-capitole.fr`):**
    The upstream scripts that download `blacklists.tar.gz` from `ftp.ut-capitole.fr` are not always reliable due to occasional FTP timeouts or site maintenance. When running `install-step-two.sh`, the script should automatically fall back to downloading a backup archive from Microsoft Azure—however, if both downloads fail, follow the manual fallback steps below:
