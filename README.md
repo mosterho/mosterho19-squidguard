@@ -6,7 +6,7 @@ I realize that SquidGuard hasn't been maintained for some time, and the `squidgu
 
 | Branch                           | Version | Features Included                                                                                       |
 | :------------------------------- | :-------| :------------------------------------------------------------------------------------------------------ |
-| **`basic_squidguard`**           |   1.0   | Base Squid + SquidGuard + HTTPD block page server                                                       |
+| **`basic_squidguard`**           |   1.1   | Base Squid + SquidGuard + HTTPD block page server                                                       |
 | **`wpad`**                       |   2.0   | Adds WPAD / PAC automatic proxy discovery for network browsers                                          |
 | **`wpad+c-icap+ClamAV+sslbump`** |   3.0   | Adds Squid SSL Bump (`peek` / `splice` / `bump`), Root CA generation, and client certificate onboarding |
 
