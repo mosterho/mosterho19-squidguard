@@ -4,19 +4,26 @@ services:
     container_name: squidguard
     restart: unless-stopped
     ports:
-      - "3128:3128"
+      - "${PROXY_PORT:-3128}:3128"
     volumes:
       - /etc/localtime:/etc/localtime:ro
       - ./squid.conf:/etc/squid/squid.conf
-      - ./squidGuard.conf:/etc/squidguard/squidGuard.conf
+      - ./squidGuard.conf.template:/etc/squidguard/squidGuard.conf.template:ro
       - ./squidguard:/var/lib/squidguard
-
+    entrypoint: >
+      /bin/sh -c '
+      rm -f /run/squid.pid /var/run/squid.pid /var/run/squid/*.pid &&
+      ## mkdir -p /var/lib/squid &&
+      sed -e "s|\$${PROXY_HOST}|$${PROXY_HOST}|g" -e "s|\$${PROXY_PORT}|$${PROXY_PORT}|g" /etc/squidguard/squidGuard.conf.template > /etc/squidguard/squidGuard.conf &&
+      ln -sf /etc/squidguard/squidGuard.conf /etc/squidguard/squidguard.conf &&
+      exec squid -N -d 1'
+      
   httpd:
     image: httpd:latest
     container_name: httpd
     restart: unless-stopped
     ports:
-      - "8080:80"
+      - "80:80"
     volumes:
       - /etc/localtime:/etc/localtime:ro
       - ./squidguarderrors:/usr/local/apache2/htdocs
