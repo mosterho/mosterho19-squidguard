@@ -4,7 +4,7 @@ set -e
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 CONTAINER_NAME="squidguard" # Change to your container name
-HOST_DB_DIR="$PROJECT_DIR/db" # Change to your host mounted db path
+HOST_DB_DIR="$PROJECT_DIR/squidguard/db" # Change to your host mounted db path
 CONTAINER_DB_DIR="/var/lib/squidguard/db"
 CONTAINER_LOG_DIR="/var/log/squidguard"
 
