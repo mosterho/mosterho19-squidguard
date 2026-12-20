@@ -85,7 +85,7 @@ services:
       exec squid -N -d 1'
       
   httpd:
-    image: httpd:latest
+    image: php:8-apache
     container_name: httpd
     restart: unless-stopped
     ports:
@@ -98,15 +98,17 @@ services:
       - DOMAIN_NAME=${DOMAIN_NAME:-yourdomain.local}
     volumes:
       - /etc/localtime:/etc/localtime:ro
-      - ./squidguarderrors:/usr/local/apache2/htdocs
-      - ./wpad.dat.template:/usr/local/apache2/wpad.dat.template:ro
+      - ./squidguarderrors:/var/www/html
+      - ./wpad.dat.template:/var/www/wpad.dat.template:ro
+      - ./squidguard:/var/lib/squidguard
+      - ./squidGuard.conf.template:/var/www/squidGuard.conf.template
     command: >
       /bin/sh -c '
-      grep -qF "AddType application/x-ns-proxy-autoconfig" /usr/local/apache2/conf/httpd.conf || echo "AddType application/x-ns-proxy-autoconfig .dat .da .pac" >> /usr/local/apache2/conf/httpd.conf &&
-      grep -qF "AddType application/x-x509-ca-cert" /usr/local/apache2/conf/httpd.conf || echo "AddType application/x-x509-ca-cert .crt" >> /usr/local/apache2/conf/httpd.conf &&
-      sed -e "s|\$${PROXY_HOST}|$${PROXY_HOST}|g" -e "s|\$${PROXY_PORT}|$${PROXY_PORT}|g" -e "s|\$${DOMAIN_NAME}|$${DOMAIN_NAME}|g" /usr/local/apache2/wpad.dat.template > /usr/local/apache2/htdocs/wpad.dat &&
-      cp /usr/local/apache2/htdocs/wpad.dat /usr/local/apache2/htdocs/proxy.pac &&
-      httpd-foreground'
+      grep -qF "AddType application/x-ns-proxy-autoconfig" /etc/apache2/apache2.conf || echo "AddType application/x-ns-proxy-autoconfig .dat .da .pac" >> /etc/apache2/apache2.conf &&
+      grep -qF "AddType application/x-x509-ca-cert" /etc/apache2/apache2.conf || echo "AddType application/x-x509-ca-cert .crt" >> /etc/apache2/apache2.conf &&
+      sed -e "s|\$${PROXY_HOST}|$${PROXY_HOST}|g" -e "s|\$${PROXY_PORT}|$${PROXY_PORT}|g" -e "s|\$${DOMAIN_NAME}|$${DOMAIN_NAME}|g" /var/www/wpad.dat.template > /var/www/html/wpad.dat &&
+      cp /var/www/html/wpad.dat /var/www/html/proxy.pac &&
+      apache2-foreground'
 volumes:
   clamav_db:
   scan_tmp:
