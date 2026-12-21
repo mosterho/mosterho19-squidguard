@@ -48,4 +48,15 @@ sudo chown -R 13:13 "$PROJECT_DIR/squidguard"
 ## Reconfigure Squid to load the updated databases without dropping active connections
 sudo docker compose exec -T squidguard squid -k reconfigure
 
+# Set up permissions for SquidGuard Web Manager (UID 33 = www-data)
+sudo touch "$PROJECT_DIR/squidguard/web-update.log"
+
+sudo chown 33:33 "$PROJECT_DIR/squidGuard.conf.template" "$PROJECT_DIR/squidguard/web-update.log"
+sudo chmod 664 "$PROJECT_DIR/squidGuard.conf.template" "$PROJECT_DIR/squidguard/web-update.log"
+
+if [ -f /usr/local/bin/update-squidguard.sh ]; then
+    sudo chown root:root /usr/local/bin/update-squidguard.sh
+    sudo chmod 750 /usr/local/bin/update-squidguard.sh
+fi
+
 echo "End of process of update-blacklist-part2.sh -- updating blacklists and whitelist..."

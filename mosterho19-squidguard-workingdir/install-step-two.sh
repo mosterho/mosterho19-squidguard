@@ -43,6 +43,18 @@ while true; do
             sudo bash "$PROJECT_DIR/update-blacklist-part2.sh" "$DOWNLOADRESULT2"
         fi
 
+        # Copy the update-squidguard.sh script to /usr/local/bin with root ownership and 750 permissions
+        sudo install -o root -g root -m 750 "$PROJECT_DIR/update-squidguard.sh" /usr/local/bin/update-squidguard.sh
+
+        # Set up permissions for SquidGuard Web Manager (UID 33 = www-data)
+        sudo touch "$PROJECT_DIR/squidguard/web-update.log"
+        sudo chown 33:33 "$PROJECT_DIR/squidGuard.conf.template" "$PROJECT_DIR/squidguard/web-update.log"
+        sudo chmod 664 "$PROJECT_DIR/squidGuard.conf.template" "$PROJECT_DIR/squidguard/web-update.log"
+        if [ -f /usr/local/bin/update-squidguard.sh ]; then
+            sudo chown root:root /usr/local/bin/update-squidguard.sh
+            sudo chmod 750 /usr/local/bin/update-squidguard.sh
+        fi
+
         echo "Step two complete! SquidGuard and WPAD are up and running."
         break
         ;;
