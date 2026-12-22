@@ -2,7 +2,7 @@
 set -e
 
 WORK_DIR="/opt/mosterho19-squidguard-workingdir"
-HOST_DB_DIR="$WORK_DIR/squidguard/db"
+HOST_DB_DIR="$WORK_DIR/squidguard/db/blacklists"
 HOST_TEMPLATE="$WORK_DIR/squidGuard.conf.template"
 STATUS_LOG="$WORK_DIR/squidguard/web-update.log"
 CONTAINER_NAME="squidguard"

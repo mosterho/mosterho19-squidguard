@@ -53,6 +53,15 @@ case "$confirm" in
         sudo systemctl reset-failed
     fi
 
+    # Disable and remove systemd blacklist update timer/service if installed
+    if systemctl list-unit-files | grep -q "squidguard-reload"; then
+        echo "Disabling and removing squidguard-reload systemd path/service..."
+        sudo systemctl disable --now squidguard-reload.service squidguard-reload.path 2>/dev/null || true
+        sudo rm -f /etc/systemd/system/squidguard-reload.service /etc/systemd/system/squidguard-reload.path
+        sudo systemctl daemon-reload
+        sudo systemctl reset-failed
+    fi
+
     # 5. Remove /opt working directory and cloned repo in user's home folder
     echo "Removing $PROJECT_DIR..."
     sudo rm -rf "$PROJECT_DIR"

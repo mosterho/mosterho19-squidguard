@@ -55,6 +55,32 @@ while true; do
             sudo chmod 750 /usr/local/bin/update-squidguard.sh
         fi
 
+        # Create the systemd path unit to watch squidGuard.conf.template
+        sudo tee /etc/systemd/system/squidguard-reload.path >/dev/null <<EOF
+[Unit]
+Description=Watch squidGuard.conf.template for changes
+
+[Path]
+PathModified=$WORK_DIR/squidGuard.conf.template
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+        # Create the systemd oneshot service unit triggered by the path watcher
+        sudo tee /etc/systemd/system/squidguard-reload.service >/dev/null <<'EOF'
+[Unit]
+Description=Compile SquidGuard DBs and reload Squid
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/update-squidguard.sh
+EOF
+
+        # Reload systemd and enable the path watcher
+        sudo systemctl daemon-reload
+        sudo systemctl enable --now squidguard-reload.path
+
         echo "Step two complete! SquidGuard and WPAD are up and running."
         break
         ;;

@@ -2,7 +2,7 @@
 // =========================================================================
 // CONFIGURATION - Paths inside the php:8-apache container
 // =========================================================================
-$dbDir        = '/var/lib/squidguard/db';
+$dbDir        = '/var/lib/squidguard/db/blacklists';
 $templateFile = '/var/www/squidGuard.conf.template';
 $statusLog    = '/var/lib/squidguard/web-update.log';
 $blockPageUrl = 'http://${WPAD_HOST}:${WPAD_PORT}/index.php?clientaddr=%a&clientname=%n&clientuser=%i&clientgroup=%s&targetgroup=%t&url=%u';
@@ -118,7 +118,7 @@ $lastLogOutput = file_exists($statusLog) ? trim(file_get_contents($statusLog)) :
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SquidGuard Category Manager</title>
-    <link rel="stylesheet" href="/squidguarderrors/bootstrap/css/bootstrap.min.css">
+    <link rel="stylesheet" href="bootstrap/css/bootstrap.min.css">
 </head>
 <body class="bg-light">
 <div class="container py-4">
