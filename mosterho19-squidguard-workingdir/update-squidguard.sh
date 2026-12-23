@@ -2,7 +2,7 @@
 set -e
 
 WORK_DIR="/opt/mosterho19-squidguard-workingdir"
-HOST_DB_DIR="$WORK_DIR/squidguard/db/blacklists"
+HOST_DB_DIR="$WORK_DIR/squidguard/db"
 HOST_TEMPLATE="$WORK_DIR/squidGuard.conf.template"
 STATUS_LOG="$WORK_DIR/squidguard/web-update.log"
 CONTAINER_NAME="squidguard"
@@ -16,27 +16,36 @@ CONTAINER_LOG_DIR="/var/log/squidguard"
     docker exec -i "$CONTAINER_NAME" /bin/sh -c '
         sed -e "s|\${WPAD_HOST}|${WPAD_HOST}|g" -e "s|\${WPAD_PORT}|${WPAD_PORT}|g" > /etc/squidguard/squidGuard.conf &&
         ln -sf /etc/squidguard/squidGuard.conf /etc/squidguard/squidguard.conf
-    ' <"$HOST_TEMPLATE"
+    ' < "$HOST_TEMPLATE"
 
-    # 2. Compile only missing or updated .db files (covers both whitelists/ and blacklists/<cat>/)
-    while IFS= read -r -d '' file; do
-        rel_path="${file#$HOST_DB_DIR/}"
-        if [ ! -f "${file}.db" ] || [ "$file" -nt "${file}.db" ]; then
-            echo "Compiling: $rel_path"
-            docker exec "$CONTAINER_NAME" squidGuard -C "$rel_path"
+    # 2. Extract ONLY the active list paths from the rendered squidGuard.conf and compile if needed
+    ACTIVE_LISTS=$(docker exec "$CONTAINER_NAME" awk '/^(domainlist|urllist|expressionlist)[[:space:]]+/ {print $2}' /etc/squidguard/squidGuard.conf)
+
+    NEEDS_COMPILE=0
+    for rel_path in $ACTIVE_LISTS; do
+        host_file="$HOST_DB_DIR/$rel_path"
+        if [ -f "$host_file" ] && { [ ! -f "${host_file}.db" ] || [ "$host_file" -nt "${host_file}.db" ]; }; then
+            echo "Needs compilation: $rel_path"
+            NEEDS_COMPILE=1
         fi
-    done < <(find "$HOST_DB_DIR" -maxdepth 3 -type f \( -name "domains" -o -name "urls" -o -name "expressions" \) -size +0c -print0)
+    done
+
+    if [ "$NEEDS_COMPILE" -eq 1 ]; then
+        echo "Compiling active databases with squidGuard -C all..."
+        docker exec "$CONTAINER_NAME" squidGuard -C all
+    else
+        echo "All active .db files are already up to date."
+    fi
 
     # 3. Fix ownership inside container
     echo "Fixing permissions inside container..."
     docker exec "$CONTAINER_NAME" chown -R proxy:proxy "$CONTAINER_DB_DIR" "$CONTAINER_LOG_DIR"
 
-    # 4. Reload Squid without dropping active connections
+    # 4. Reload Squid
     echo "Reconfiguring Squid..."
     docker exec "$CONTAINER_NAME" squid -k reconfigure
 
     echo "[$(date '+%Y-%m-%d %H:%M:%S')] Success! SquidGuard updated and reloaded."
-} >"$STATUS_LOG" 2>&1
+} > "$STATUS_LOG" 2>&1
 
-# Ensure www-data (UID 33) can still write to the status log
 chown 33:33 "$STATUS_LOG"
