@@ -41,10 +41,10 @@ CONTAINER_LOG_DIR="/var/log/squidguard"
     echo "Fixing permissions inside container..."
     docker exec "$CONTAINER_NAME" chown -R proxy:proxy "$CONTAINER_DB_DIR" "$CONTAINER_LOG_DIR"
 
-    # Keep whitelists directory & domains file writable by www-data (UID 33) while readable by proxy
-    chown -R proxy:33 "$HOST_DB_DIR/whitelists"
+    # Keep whitelists directory & domains file writable by www-data (UID 33) and world-readable for proxy
+    chown -R 33:33 "$HOST_DB_DIR/whitelists"
     chmod 775 "$HOST_DB_DIR/whitelists"
-    chmod 664 "$HOST_DB_DIR/whitelists/domains"
+    chmod 664 "$HOST_DB_DIR/whitelists/"*
 
     # 4. Reload Squid
     echo "Reconfiguring Squid..."
