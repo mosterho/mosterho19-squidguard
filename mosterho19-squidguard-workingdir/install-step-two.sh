@@ -61,7 +61,7 @@ while true; do
 Description=Watch squidGuard.conf.template for changes
 
 [Path]
-PathModified=$WORK_DIR/squidGuard.conf.template
+PathModified=/opt/mosterho19-squidguard-workingdir/squidGuard.conf.template
 
 [Install]
 WantedBy=multi-user.target

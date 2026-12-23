@@ -138,7 +138,7 @@ $lastLogOutput = file_exists($statusLog) ? trim(file_get_contents($statusLog)) :
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SquidGuard Category Manager</title>
-    <link rel="stylesheet" href="css/bootstrap.min.css">
+    <link rel="stylesheet" href="bootstrap/css/bootstrap.min.css">
 </head>
 <body class="bg-light">
 <div class="container py-4">
