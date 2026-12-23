@@ -16,7 +16,7 @@ CONTAINER_LOG_DIR="/var/log/squidguard"
     docker exec -i "$CONTAINER_NAME" /bin/sh -c '
         sed -e "s|\${WPAD_HOST}|${WPAD_HOST}|g" -e "s|\${WPAD_PORT}|${WPAD_PORT}|g" > /etc/squidguard/squidGuard.conf &&
         ln -sf /etc/squidguard/squidGuard.conf /etc/squidguard/squidguard.conf
-    ' < "$HOST_TEMPLATE"
+    ' <"$HOST_TEMPLATE"
 
     # 2. Extract ONLY the active list paths from the rendered squidGuard.conf and compile if needed
     ACTIVE_LISTS=$(docker exec "$CONTAINER_NAME" awk '/^[[:space:]]*(domainlist|urllist|expressionlist)[[:space:]]+/ {print $2}' /etc/squidguard/squidGuard.conf)
@@ -41,11 +41,16 @@ CONTAINER_LOG_DIR="/var/log/squidguard"
     echo "Fixing permissions inside container..."
     docker exec "$CONTAINER_NAME" chown -R proxy:proxy "$CONTAINER_DB_DIR" "$CONTAINER_LOG_DIR"
 
+    # Keep whitelists directory & domains file writable by www-data (UID 33) while readable by proxy
+    chown -R proxy:33 "$HOST_DB_DIR/whitelists"
+    chmod 775 "$HOST_DB_DIR/whitelists"
+    chmod 664 "$HOST_DB_DIR/whitelists/domains"
+
     # 4. Reload Squid
     echo "Reconfiguring Squid..."
     docker exec "$CONTAINER_NAME" squid -k reconfigure
 
     echo "[$(date '+%Y-%m-%d %H:%M:%S')] Success! SquidGuard updated and reloaded."
-} > "$STATUS_LOG" 2>&1
+} >"$STATUS_LOG" 2>&1
 
 chown 33:33 "$STATUS_LOG"

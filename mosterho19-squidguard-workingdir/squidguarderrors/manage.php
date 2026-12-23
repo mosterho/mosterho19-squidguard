@@ -4,7 +4,8 @@
 // =========================================================================
 $dbBaseDir      = '/var/lib/squidguard/db';
 $blacklistsDir  = $dbBaseDir . '/blacklists';
-$whitelistFile  = $dbBaseDir . '/whitelists/domains';
+$whitelistDir   = $dbBaseDir . '/whitelists';
+$whitelistFile  = $whitelistDir . '/domains';
 $templateFile   = '/var/www/squidGuard.conf.template';
 $statusLog      = '/var/lib/squidguard/web-update.log';
 
@@ -46,10 +47,24 @@ if (is_dir($blacklistsDir)) {
     ksort($categories);
 }
 
-$hasWhitelist = file_exists($whitelistFile);
+// =========================================================================
+// 2. LOAD EXISTING WHITELIST DOMAINS
+// =========================================================================
+$whitelistEntries = [];
+if (file_exists($whitelistFile)) {
+    $lines = file($whitelistFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+    if ($lines !== false) {
+        foreach ($lines as $line) {
+            $trimmed = trim($line);
+            if ($trimmed !== '' && $trimmed[0] !== '#') {
+                $whitelistEntries[] = $trimmed;
+            }
+        }
+    }
+}
 
 // =========================================================================
-// 2. DETECT CURRENTLY ACTIVE CATEGORIES FROM squidGuard.conf.template
+// 3. DETECT CURRENTLY ACTIVE CATEGORIES FROM squidGuard.conf.template
 // =========================================================================
 $activeCategories = [];
 if (file_exists($templateFile)) {
@@ -60,12 +75,52 @@ if (file_exists($templateFile)) {
 }
 
 // =========================================================================
-// 3. HANDLE FORM SUBMISSION (WRITE TEMPLATE FOR SYSTEMD WATCHER)
+// 4. HANDLE FORM SUBMISSION (UPDATE WHITELIST & TEMPLATE)
 // =========================================================================
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $errors = [];
+
+    // A. Process Whitelist Input
+    if (isset($_POST['whitelist_domains'])) {
+        $rawLines = preg_split('/\r\n|\r|\n/', $_POST['whitelist_domains']);
+        $cleanedDomains = [];
+
+        foreach ($rawLines as $raw) {
+            $domain = strtolower(trim($raw));
+            if ($domain === '' || $domain[0] === '#') continue;
+
+            // Strip http:// or https:// and any trailing URL path
+            $domain = preg_replace('#^https?://#', '', $domain);
+            $domain = explode('/', $domain)[0];
+            $domain = rtrim($domain, '.');
+
+            // Basic domain format validation
+            if (preg_match('/^[a-z0-9.-]+\.[a-z]{2,}$/', $domain)) {
+                $cleanedDomains[] = $domain;
+            }
+        }
+
+        $cleanedDomains = array_unique($cleanedDomains);
+        sort($cleanedDomains);
+        $whitelistEntries = $cleanedDomains;
+
+        if (!is_dir($whitelistDir)) {
+            @mkdir($whitelistDir, 0775, true);
+        }
+
+        $whitelistContent = empty($cleanedDomains) ? "" : implode("\n", $cleanedDomains) . "\n";
+        if (file_put_contents($whitelistFile, $whitelistContent) === false) {
+            $errors[] = "Unable to write to $whitelistFile. Check host permissions for UID 33 (www-data).";
+        }
+    }
+
+    // B. Process Selected Blacklist Categories
     $selected = isset($_POST['categories']) && is_array($_POST['categories']) ? $_POST['categories'] : [];
     $selected = array_intersect($selected, array_keys($categories));
     $activeCategories = $selected;
+
+    // Only include dest whitelists if whitelists/domains exists and is non-empty
+    $hasWhitelist = file_exists($whitelistFile) && filesize($whitelistFile) > 0;
 
     // Build squidGuard.conf.template matching your exact structure
     $conf  = "#\n";
@@ -86,7 +141,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $passTokens = [];
 
-    // Preserve whitelists block if whitelists/domains exists
     if ($hasWhitelist) {
         $conf .= "dest whitelists {\n";
         $conf .= "\tdomainlist\twhitelists/domains\n";
@@ -94,7 +148,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $passTokens[] = "whitelists";
     }
 
-    // Generate dest blocks under blacklists/ for selected categories
     foreach ($selected as $catName) {
         $cat = $categories[$catName];
         $conf .= "dest $catName {\n";
@@ -120,16 +173,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $conf .= "\t}\n";
     $conf .= "}\n";
 
-    if (file_put_contents($templateFile, $conf) !== false) {
-        @file_put_contents($statusLog, "Template saved at " . date('Y-m-d H:i:s') . ". Waiting for host systemd watcher to compile and reload Squid...\n");
+    if (file_put_contents($templateFile, $conf) === false) {
+        $errors[] = "Unable to write to $templateFile. Check host permissions for UID 33 (www-data).";
+    }
+
+    if (empty($errors)) {
+        @file_put_contents($statusLog, "Whitelist & template saved at " . date('Y-m-d H:i:s') . ". Waiting for host systemd watcher to compile and reload Squid...\n");
         $statusType = 'success';
-        $statusMessage = 'Template updated! The host watcher is compiling any new .db files and reloading Squid in the background.';
+        $statusMessage = 'Whitelist and template updated! The host watcher is compiling .db files and reloading Squid in the background.';
     } else {
         $statusType = 'danger';
-        $statusMessage = "Error: Unable to write to $templateFile. Check host file permissions for UID 33 (www-data).";
+        $statusMessage = implode(' ', $errors);
     }
 }
 
+$hasWhitelist = file_exists($whitelistFile) && filesize($whitelistFile) > 0;
 $lastLogOutput = file_exists($statusLog) ? trim(file_get_contents($statusLog)) : '';
 ?>
 <!DOCTYPE html>
@@ -137,19 +195,21 @@ $lastLogOutput = file_exists($statusLog) ? trim(file_get_contents($statusLog)) :
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SquidGuard Category Manager</title>
-    <link rel="stylesheet" href="bootstrap/css/bootstrap.min.css">
+    <title>SquidGuard Category &amp; Whitelist Manager</title>
+    <link rel="stylesheet" href="css/bootstrap.min.css">
 </head>
 <body class="bg-light">
 <div class="container py-4">
     <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2>SquidGuard Blacklist Manager</h2>
+        <h2>SquidGuard Filter Manager</h2>
         <div>
             <a href="manage.php" class="btn btn-outline-secondary btn-sm me-2">Refresh Status</a>
             <?php if ($hasWhitelist): ?>
-                <span class="badge bg-success me-1">Whitelist Active</span>
+                <span class="badge bg-success me-1"><?= count($whitelistEntries) ?> Whitelisted Domains</span>
+            <?php else: ?>
+                <span class="badge bg-secondary me-1">Whitelist Empty</span>
             <?php endif; ?>
-            <span class="badge bg-secondary"><?= count($activeCategories) ?> Blacklists Active</span>
+            <span class="badge bg-primary"><?= count($activeCategories) ?> Blacklists Active</span>
         </div>
     </div>
 
@@ -169,6 +229,20 @@ $lastLogOutput = file_exists($statusLog) ? trim(file_get_contents($statusLog)) :
     <?php endif; ?>
 
     <form method="POST">
+        <!-- WHITELIST EDITOR CARD -->
+        <div class="card shadow-sm mb-4 border-success">
+            <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
+                <span>Whitelisted Domains (Always Allowed)</span>
+                <button type="submit" class="btn btn-light btn-sm fw-bold">Save &amp; Rebuild Databases</button>
+            </div>
+            <div class="card-body">
+                <label for="whitelist_domains" class="form-label small text-muted">
+                    Enter one domain per line (e.g., <code>example.com</code>). Subdomains are included automatically. Entries are deduplicated, sorted, and stripped of <code>http://</code> prefixes upon saving.
+                </label>
+                <textarea class="form-control font-monospace" id="whitelist_domains" name="whitelist_domains" rows="6" placeholder="example.com&#10;trustedsite.org"><?= htmlspecialchars(implode("\n", $whitelistEntries)) ?></textarea>
+            </div>
+        </div>
+
         <div class="card shadow-sm mb-4">
             <div class="card-header d-flex justify-content-between align-items-center">
                 <span>Available Blacklist Categories (<?= count($categories) ?>)</span>

@@ -55,6 +55,13 @@ while true; do
             sudo chmod 750 /usr/local/bin/update-squidguard.sh
         fi
 
+        # Ensure whitelists directory and domains file exist and are writable by www-data (UID 33)
+        #mkdir -p "$WORK_DIR/squidguard/db/whitelists"
+        #touch "$WORK_DIR/squidguard/db/whitelists/domains"
+        sudo chown -R 33:33 "$WORK_DIR/squidguard/db/whitelists"
+        sudo chmod 775 "$WORK_DIR/squidguard/db/whitelists"
+        sudo chmod 664 "$WORK_DIR/squidguard/db/whitelists/domains"
+
         # Create the systemd path unit to watch squidGuard.conf.template
         sudo tee /etc/systemd/system/squidguard-reload.path >/dev/null <<EOF
 [Unit]
