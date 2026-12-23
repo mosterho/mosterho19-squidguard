@@ -19,7 +19,7 @@ CONTAINER_LOG_DIR="/var/log/squidguard"
     ' < "$HOST_TEMPLATE"
 
     # 2. Extract ONLY the active list paths from the rendered squidGuard.conf and compile if needed
-    ACTIVE_LISTS=$(docker exec "$CONTAINER_NAME" awk '/^(domainlist|urllist|expressionlist)[[:space:]]+/ {print $2}' /etc/squidguard/squidGuard.conf)
+    ACTIVE_LISTS=$(docker exec "$CONTAINER_NAME" awk '/^[[:space:]]*(domainlist|urllist|expressionlist)[[:space:]]+/ {print $2}' /etc/squidguard/squidGuard.conf)
 
     NEEDS_COMPILE=0
     for rel_path in $ACTIVE_LISTS; do
