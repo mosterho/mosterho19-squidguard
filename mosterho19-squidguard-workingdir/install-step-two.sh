@@ -48,7 +48,7 @@ while true; do
 
         # Set up permissions for SquidGuard Web Manager (UID 33 = www-data)
         sudo touch "$PROJECT_DIR/squidguard/web-update.log"
-        sudo chown 33:33 "$PROJECT_DIR/squidGuard.conf.template" "$PROJECT_DIR/squidguard/web-update.log"
+        sudo chown 13:33 "$PROJECT_DIR/squidGuard.conf.template" "$PROJECT_DIR/squidguard/web-update.log"
         sudo chmod 664 "$PROJECT_DIR/squidGuard.conf.template" "$PROJECT_DIR/squidguard/web-update.log"
         if [ -f /usr/local/bin/update-squidguard.sh ]; then
             sudo chown root:root /usr/local/bin/update-squidguard.sh
@@ -58,7 +58,7 @@ while true; do
         # Ensure whitelists directory and domains file exist and are writable by www-data (UID 33)
         #mkdir -p "$PROJECT_DIR/squidguard/db/whitelists"
         #touch "$PROJECT_DIR/squidguard/db/whitelists/domains"
-        sudo chown -R proxy:proxy "$PROJECT_DIR/squidguard/db/whitelists"
+        sudo chown -R 13:33 "$PROJECT_DIR/squidguard/db/whitelists"
         sudo chmod 775 "$PROJECT_DIR/squidguard/db/whitelists"
         sudo chmod 664 "$PROJECT_DIR/squidguard/db/whitelists/domains"
 

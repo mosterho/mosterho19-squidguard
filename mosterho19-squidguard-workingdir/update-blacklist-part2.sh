@@ -43,7 +43,7 @@ echo "Performing rebuild of blacklists and whitelist in $PROJECT_DIR/squidguard.
 sudo docker compose exec -T squidguard squidGuard -d -C all
 
 ## Ensure newly generated .db files created as root are owned by proxy (UID 13)
-sudo chown -R 13:13 "$PROJECT_DIR/squidguard"
+#sudo chown -R 13:13 "$PROJECT_DIR/squidguard"
 
 ## Reconfigure Squid to load the updated databases without dropping active connections
 sudo docker compose exec -T squidguard squid -k reconfigure
