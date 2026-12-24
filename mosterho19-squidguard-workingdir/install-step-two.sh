@@ -1,6 +1,6 @@
 #!/bin/bash
 
-echo "This program will perform the third step to install mosterho19/squidguard."
+echo "This program will perform the second step to install mosterho19/squidguard."
 
 # Dynamically resolve the directory where this script lives
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE}")" && pwd)"
