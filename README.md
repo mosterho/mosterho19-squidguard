@@ -118,7 +118,10 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
 1. Make sure you are in your `/home/<user>` directory on the Ubuntu server, then run the following commands (include `sudo`!):
 
    ```bash
-   sudo bash install-step-one.sh
+   cd $HOME &&
+   sudo git clone -b wpad+c-icap+ClamAV+sslbump https://github.com/mosterho/mosterho19-squidguard &&
+   sudo cp -r mosterho19-squidguard/mosterho19-squidguard-workingdir/ /opt/ &&
+   cd /opt/mosterho19-squidguard-workingdir
    ```
 
    ![Pic of Initial git clone](./Documentation/screen_caps/squid_initial_copy_folder.jpg)
@@ -156,7 +159,7 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
 2. Run the setup script:
 
    ```bash
-   sudo bash install-step-two.sh
+   sudo bash install-step-one.sh
    ```
 
 3. Answer the interactive prompts for your domain name, WPAD/proxy hostnames, email address, and SSL certificate details.
@@ -176,7 +179,7 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
 1. Run the second installation script:
 
    ```bash
-   sudo bash install-step-three.sh
+   sudo bash install-step-two.sh
    ```
 
 2. Answer **`y`** to the single confirmation prompt (*"Are you ready?"*).
