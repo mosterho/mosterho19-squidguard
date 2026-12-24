@@ -56,11 +56,11 @@ while true; do
         fi
 
         # Ensure whitelists directory and domains file exist and are writable by www-data (UID 33)
-        #mkdir -p "$WORK_DIR/squidguard/db/whitelists"
-        #touch "$WORK_DIR/squidguard/db/whitelists/domains"
-        sudo chown -R proxy:proxy "$WORK_DIR/squidguard/db/whitelists"
-        sudo chmod 775 "$WORK_DIR/squidguard/db/whitelists"
-        sudo chmod 664 "$WORK_DIR/squidguard/db/whitelists/domains"
+        #mkdir -p "$PROJECT_DIR/squidguard/db/whitelists"
+        #touch "$PROJECT_DIR/squidguard/db/whitelists/domains"
+        sudo chown -R proxy:proxy "$PROJECT_DIR/squidguard/db/whitelists"
+        sudo chmod 775 "$PROJECT_DIR/squidguard/db/whitelists"
+        sudo chmod 664 "$PROJECT_DIR/squidguard/db/whitelists/domains"
 
         # Create the systemd path unit to watch squidGuard.conf.template
         sudo tee /etc/systemd/system/squidguard-reload.path >/dev/null <<EOF
