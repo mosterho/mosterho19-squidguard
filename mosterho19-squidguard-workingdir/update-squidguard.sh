@@ -42,7 +42,7 @@ CONTAINER_LOG_DIR="/var/log/squidguard"
     docker exec "$CONTAINER_NAME" chown -R proxy:proxy "$CONTAINER_DB_DIR" "$CONTAINER_LOG_DIR"
 
     # Keep whitelists directory & domains file writable by www-data (UID 33) and world-readable for proxy
-    chown -R 33:33 "$HOST_DB_DIR/whitelists"
+    chown -R proxy:proxy "$HOST_DB_DIR/whitelists"
     chmod 775 "$HOST_DB_DIR/whitelists"
     chmod 664 "$HOST_DB_DIR/whitelists/"*
 
