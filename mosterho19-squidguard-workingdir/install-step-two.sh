@@ -82,6 +82,7 @@ EOF
         export DOMAIN_NAME SERVER_IP SUBJ_C SUBJ_ST SUBJ_O CLIENT_NAME CLIENT_P12_PASS
         echo "Running generate-certificates.sh..."
         bash "$PROJECT_DIR/generate-certificates.sh"
+        
         # Ensure whitelists directory and domains file exist and are writable by www-data (UID 33)
         #mkdir -p "$WORK_DIR/squidguard/db/whitelists"
         #touch "$WORK_DIR/squidguard/db/whitelists/domains"
