@@ -169,7 +169,7 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
    ![Pic of successful step one](Documentation/screen_caps/squid_install_stepone_first.jpg)
 5. It then creates your `.env` file, pulls the upstream images (`squidguard`, `httpd`, and `clamav`), builds the local `c-icap` image, and creates all four containers.
 
-   ![Pic of successful step one](Documentation/screen_caps/squid_install_stepone_second.jpg)
+   ![Pic of successful step one](Documentation/screen_caps/squid_install_stepone_secondA.jpg)
 
 6. At the end, the script displays `sudo docker compose ps -a` showing all four containers in the **`Created`** state:
 
