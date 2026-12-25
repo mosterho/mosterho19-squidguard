@@ -60,7 +60,7 @@ while true; do
         #touch "$PROJECT_DIR/squidguard/db/whitelists/domains"
         sudo chown -R 13:33 "$PROJECT_DIR/squidguard/db/whitelists"
         sudo chmod 775 "$PROJECT_DIR/squidguard/db/whitelists"
-        sudo chmod 664 "$PROJECT_DIR/squidguard/db/whitelists/domains"
+        sudo chmod 666 "$PROJECT_DIR/squidguard/db/whitelists/domains"
 
         # Create the systemd path unit to watch squidGuard.conf.template
         sudo tee /etc/systemd/system/squidguard-reload.path >/dev/null <<EOF

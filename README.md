@@ -159,7 +159,7 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
 2. Run the setup script:
 
    ```bash
-   sudo bash install-step-two.sh
+   sudo bash install-step-one.sh
    ```
 
 3. Answer the interactive prompts for your domain name, WPAD/proxy hostnames, email address, and SSL certificate details.
@@ -179,7 +179,7 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
 1. Run the second installation script:
 
    ```bash
-   sudo bash install-step-three.sh
+   sudo bash install-step-two.sh
    ```
 
 2. Answer **`y`** to the single confirmation prompt (*"Are you ready?"*).

@@ -44,7 +44,7 @@ CONTAINER_LOG_DIR="/var/log/squidguard"
     # Keep whitelists directory & domains file writable by www-data (UID 33) and world-readable for proxy
     chown -R 13:33 "$HOST_DB_DIR/whitelists"
     chmod 775 "$HOST_DB_DIR/whitelists"
-    chmod 664 "$HOST_DB_DIR/whitelists/"*
+    chmod 666 "$HOST_DB_DIR/whitelists/"*
 
     # 4. Reload Squid
     echo "Reconfiguring Squid..."
