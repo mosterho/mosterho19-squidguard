@@ -45,13 +45,6 @@ case "$confirm" in
     sudo docker rmi clamav/clamav mosterho19/squidguard
 
     # 4. Disable and remove systemd blacklist update timer/service if installed
-    if systemctl list-unit-files | grep -q "squidguard-update"; then
-        echo "Disabling and removing squidguard-update systemd timer/service..."
-        sudo systemctl disable --now squidguard-update.service squidguard-update.timer 2>/dev/null || true
-        sudo rm -f /etc/systemd/system/squidguard-update.service /etc/systemd/system/squidguard-update.timer
-        sudo systemctl daemon-reload
-        sudo systemctl reset-failed
-    fi
 
     # Disable and remove systemd blacklist update timer/service if installed
     if systemctl list-unit-files | grep -q "squidguard-reload"; then
