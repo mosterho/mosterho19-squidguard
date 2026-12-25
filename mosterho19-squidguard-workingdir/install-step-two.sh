@@ -84,9 +84,36 @@ Type=oneshot
 ExecStart=/usr/local/bin/update-squidguard.sh
 EOF
 
-        # Reload systemd and enable the path watcher
+        # 7. Create the nightly systemd service for automatic UT1 blacklist downloads
+        sudo tee /etc/systemd/system/squidguard-nightly-update.service >/dev/null <<'EOF'
+[Unit]
+Description=Nightly UT1 Blacklist Download and SquidGuard Rebuild
+Wants=network-online.target
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/update-squidguard.sh --download
+EOF
+
+        # 8. Create the nightly systemd timer (runs daily at 2:00 AM with a random 10-min jitter)
+        sudo tee /etc/systemd/system/squidguard-nightly-update.timer >/dev/null <<'EOF'
+[Unit]
+Description=Run SquidGuard UT1 Blacklist Update Nightly at 2:00 AM
+
+[Timer]
+OnCalendar=*-*-* 02:00:00
+RandomizedDelaySec=600
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+EOF
+
+        # 9. Reload systemd and enable both the path watcher and nightly timer
         sudo systemctl daemon-reload
         sudo systemctl enable --now squidguard-reload.path
+        sudo systemctl enable --now squidguard-nightly-update.timer
 
         echo "Step two complete! SquidGuard and WPAD are up and running."
         break

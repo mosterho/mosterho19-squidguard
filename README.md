@@ -149,7 +149,7 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
    * **`install-step-one.sh`** — Prompts for your domain, WPAD/proxy hostnames, email address, and SSL certificate details, creates `.env`, runs `generate-certificates.sh`, builds `c-icap`, and creates all four containers. *(Please enter a legitimate email address when prompted, as the upstream blacklist FTP server uses it for anonymous login etiquette.)*
    * **`install-step-two.sh`** — Downloads the blacklists, compiles the SquidGuard binary `.db` files, and starts the full stack. The only prompt is *"Are you ready?"*, followed by fast-scrolling output. Compiling large categories (like `adult`) can take 1–2 minutes and may appear paused while building.
    * **`c-icap/`** — Contains the custom `Dockerfile` and configuration files (`c-icap.conf`, `srv_content_filtering.conf`, and `virus_scan.conf.template`) for deep HTML content filtering and ClamAV virus scanning.
-   * **`squidguarderrors/`** — Web root served by the `httpd` container, containing the Bootstrap block page (`index.html`), `rootCA.crt`, and the Windows PowerShell certificate auto-installer (`install-proxy-cert.ps1`).
+   * **`squidguarderrors/`** — Web root served by the `httpd` container, containing the Bootstrap block page (`index.html`), the blacklist/whitelist management page (`manage.php`), `rootCA.crt`, and the Windows PowerShell certificate auto-installer (`install-proxy-cert.ps1`).
    * **Helper `.sh` scripts** — You should not need to manually edit any `.sh` files, as they read your environment variables from `.env` generated during `install-step-one.sh`.
 
 
@@ -164,6 +164,7 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
 
 3. Answer the interactive prompts for your domain name, WPAD/proxy hostnames, email address, and SSL certificate details.
 4. The script automatically runs `generate-certificates.sh` to create your internal Root CA (`rootCA.crt`), Squid SSL Bump bundle (`squidCA.pem`), server certificate, and a client `.p12` certificate bundle (which can be used in the future for certificate-based client proxy authentication instead of usernames and passwords).
+   * *Note: The root certificate on every PC is necessary to perform SSL bump.* 
 
    ![Pic of successful step one](Documentation/screen_caps/squid_install_stepone_first.jpg)
 5. It then creates your `.env` file, pulls the upstream images (`squidguard`, `httpd`, and `clamav`), builds the local `c-icap` image, and creates all four containers.
@@ -198,7 +199,7 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
 
    ![Pic of unsuccessful blacklist download](Documentation/screen_caps/Docker-update-blacklist-failed.jpg)
 
-7. If the Microsoft Azure fallback download also fails, jump down to the **[Issues](#issues)** section, follow the manual download instructions, and then return here.<a id="custom-target"></a>
+7. In the unlikely event that the Microsoft Azure fallback download also fails, jump down to the **[Issues](#issues)** section, follow the manual download instructions, and then return here.<a id="custom-target"></a>
 
 8. Once the blacklist files are downloaded and compiled **(whether automatically or manually)**, your results will look similar to this:
 
@@ -250,7 +251,7 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
 
 	to confirm `squidguard ready for requests`, or run standard Linux diagnostics (`top`, `df`, etc.). Type `exit` when finished.
 
-4. **Permission Note for `squidguard/db`:** If you inspect the full `squidGuard.log`, you may see benign errors near the top from initial startup, followed by success messages at the bottom. If SquidGuard fails to load databases, check permissions on the Ubuntu host inside `/opt/mosterho19-squidguard-workingdir/squidguard/db`: directories should be **`755`**, files **`644`**, and ownership **`proxy:proxy`** (`13:13`).
+4. **Permission Note for `squidguard/db`:** If you inspect the full `squidGuard.log`, you may see benign errors near the top from initial startup, followed by success messages at the bottom. If SquidGuard fails to load databases, check permissions on the Ubuntu host inside `/opt/mosterho19-squidguard-workingdir/squidguard/db`: directories should be **`755`**, files **`666`**, and ownership **`proxy:www-data`** (`13:33`).
 
    ![Successfully running squidguard](Documentation/screen_caps/Docker_squidguard_running_ok.jpg)
 
