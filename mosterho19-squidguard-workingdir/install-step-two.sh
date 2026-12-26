@@ -23,7 +23,7 @@ while true; do
     case "$y_n" in
     [Yy]*)
         echo "Starting step two..."
-        echo "You will see squidguard start, stop, and restart a couple times while building the blacklists."
+        echo "You will see this process pause a couple times, especially while building the blacklists."
 
         sudo docker compose up -d
 
@@ -79,6 +79,9 @@ EOF
         # 6. Reload systemd and enable the path watcher
         sudo systemctl daemon-reload
         sudo systemctl enable --now squidguard-reload.path
+
+        # 7. Install and enable the scheduled blacklist download timer (defaults: Wed,Sat 02:00:00)
+        sudo bash "$PROJECT_DIR/build-blacklist-systemd-job.sh" --default
 
         echo "Step two complete! SquidGuard and WPAD are up and running."
         break
