@@ -73,8 +73,8 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
 6. **Build Blacklists & Start the Stack:** Run `sudo bash install-step-two.sh` to download and compile the SquidGuard blacklists and launch all services.
    * *Note:* See the **Issues** section if the blacklist download from either upstream site fails.
 7. **Verify All Containers Are Running:** Run `sudo docker compose ps` to confirm `clamav` (`healthy`), `c-icap` (`healthy`), `squidguard` (`Up`), and `httpd` (`Up`) are active *(allow 1–2 minutes on first boot for ClamAV to finish loading virus definitions)*.
-8. **Apply DNS / DHCP Records:** If you waited to add your `wpad` and `proxy` DNS/DHCP entries, create them now.
-9. **Enroll Client PCs:** Browse to `http://wpad/` (or any blocked HTTP page) on your client machines to download and manually install **`rootCA.crt`** (or run the **`install-proxy-cert.ps1`** Windows auto-installer).
+8. **Enroll Client PCs:** Browse to `http://wpad/` or `http://<yourIP` on your client machines to download and manually install **`rootCA.crt`** (or run the **`install-proxy-cert.ps1`** Windows auto-installer).
+9. **Apply DNS / DHCP Records:** If you waited to add your `wpad` and `proxy` DNS/DHCP entries, create them now.
 
 
 ## Install Ubuntu Server
