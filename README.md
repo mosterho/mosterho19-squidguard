@@ -8,7 +8,7 @@ I realize that SquidGuard hasn't been maintained for some time, and the `squidgu
 | :------------------------------- | :-------| :------------------------------------------------------------------------------------------------------ |
 | **`basic_squidguard`**           |   1.0   | Base Squid + SquidGuard + HTTPD block page server                                                       |
 | **`wpad`**                       |   2.0   | Adds WPAD / PAC automatic proxy discovery for network browsers                                          |
-| **`wpad+c-icap+ClamAV+sslbump`** |   3.0   | Adds Squid SSL Bump (`peek` / `splice` / `bump`), Root CA generation, and client certificate onboarding |
+| **`wpad+c-icap+ClamAV+sslbump`** |  3.2.2  | Adds Squid SSL Bump (`peek` / `splice` / `bump`), Root CA generation, and client certificate onboarding |
 
 > *"The first 90 percent of the code accounts for the first 90 percent of the development time. The remaining 10 percent of the code accounts for the other 90 percent of the development time."* — Tom Cargill
 
@@ -124,10 +124,11 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
    cd /opt/mosterho19-squidguard-workingdir
    ```
 
-   ![Pic of Initial git clone](./Documentation/screen_caps/squid_initial_copy_folder.jpg)
-
 2. This clones the `wpad+c-icap+ClamAV+sslbump` branch into a `mosterho19-squidguard` folder in your home directory (owned by `root`), including this `README.md` and documentation screenshots. All Docker Compose files, `c-icap` configs, Squid/SquidGuard templates, and helper bash scripts live inside `mosterho19-squidguard-workingdir`.
 3. The second and third commands copy `mosterho19-squidguard-workingdir` into `/opt/` and switch your working directory there.
+
+   ![Pic of Initial git clone](./Documentation/screen_caps/squid_initial_copy_folder.jpg)
+
 4. Because the compressed blacklist archive (`blacklists.tar.gz`) exceeds GitHub's standard file size limits, the compiled SquidGuard database files are not included in the repo—`install-step-two.sh` downloads and builds them automatically later.
 5. Run the following command to inspect the directory layout (the exact file count may vary as updates are added):
 
@@ -185,16 +186,13 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
 
 2. Answer **`y`** to the single confirmation prompt (*"Are you ready?"*).
 
-3. A series of commands will run and scroll output quickly across the terminal. Docker Compose starts the stack. **It may take 1–2 minutes on first startup** for `clamav` to finish loading virus definitions and become `healthy` before `c-icap` and `squidguard` start.
-   
-   ![pic of install-step-two initial screen cap](./Documentation/screen_caps/squid_install_steptwo_first.jpg)
+3. A series of commands will run, but without too much output to the terminal. Docker Compose starts the stack. **It may take 1–2 minutes on first startup** for `clamav` to finish loading virus definitions and become `healthy` before `c-icap` and `squidguard` start.
 
 4. If the `blacklists.tar.gz` download from `ftp.ut-capitole.fr` succeeds, the script compiles the SquidGuard binary `.db` files.
    * *Note:* The terminal may appear paused while compiling large categories (for example, the `adult` blacklist can take up to 90 seconds to build).
 
-   ![pic of install-step-two initial screen cap](./Documentation/screen_caps/squid_install_steptwo_second.jpg)
-
 5. If the primary download from `ftp.ut-capitole.fr` fails, `install-step-two.sh` automatically falls back to downloading a backup `blacklists.tar.gz` archive from Microsoft Azure.
+
 6. Example screenshot when the primary `ftp.ut-capitole.fr` download fails:
 
    ![Pic of unsuccessful blacklist download](Documentation/screen_caps/Docker-update-blacklist-failed.jpg)
@@ -203,7 +201,7 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
 
 8. Once the blacklist files are downloaded and compiled **(whether automatically or manually)**, your results will look similar to this:
 
-   ![Tree view of folder structure](Documentation/screen_caps/squid_install_steptwo_third.jpg)
+   ![Tree view of folder structure](Documentation/screen_caps/squid_install_steptwo_finished.jpg)
 
 9.  Perform the following; you should see the following screen capture:
 
@@ -253,21 +251,19 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
 
 4. **Permission Note for `squidguard/db`:** If you inspect the full `squidGuard.log`, you may see benign errors near the top from initial startup, followed by success messages at the bottom. If SquidGuard fails to load databases, check permissions on the Ubuntu host inside `/opt/mosterho19-squidguard-workingdir/squidguard/db`: directories should be **`755`**, files **`666`**, and ownership **`proxy:www-data`** (`13:33`).
 
-   ![Successfully running squidguard](Documentation/screen_caps/Docker_squidguard_running_ok.jpg)
-
 5. **Verify `c-icap`, ClamAV, and SSL Bump End-to-End:** Run the following tests from the Ubuntu server to confirm that HTTPS decryption, keyword filtering, and ClamAV virus scanning are all active:
 
    * **Test Encrypted HTTPS Content Filtering (`c-icap`):**
      ```bash
 	 cd /opt/mosterho19-squidguard-workingdir 
-	 sudo curl -i --compressed --cacert ./certs/rootCA.crt -x http://localhost:3128 https://example.com
+	 sudo curl -i --compressed --output - --cacert ./certs/rootCA.crt -x http://localhost:3128 https://example.com
      ```
      *(Should return **`HTTP/1.1 403 Forbidden`** with `Server: C-ICAP` after decrypting `https://example.com` and matching `"Example Domain"`.)*
 
    * **Test ClamAV Antivirus Scanning (`virus_scan`):**
      ```bash
 	 HOST_IP=$(hostname -I | awk '{print $1}')
-	 curl -i --compressed -x http://localhost:3128 -H "Cache-Control: no-cache" "http://${HOST_IP}/eicar.txt"
+	 curl -i --compressed --output - -x http://localhost:3128 -H "Cache-Control: no-cache" "http://${HOST_IP}/eicar.txt"
      ```
      *(Should return **`HTTP/1.1 403 Forbidden`** from `C-ICAP/0.5.10 Antivirus service`.)*
 
@@ -278,17 +274,14 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
      ```
      *(If the above `Test ClamAV Antivirus Scanning` commands were run, should return **`VIRUS DETECTED: Eicar-Test-Signature`** from `C-ICAP/0.5.10 Antivirus service`.)*
 
-   * **If Copying a New Version on Top of an Old One:**
-     ```bash
-     sudo docker compose up -d --force-recreate
-     ```
 
 ## Download & Install `rootCA.crt` on Client PCs
 
-1. Open any browser on a client PC and navigate to **`http://wpad`** (or **`http://wpad.<yourdomain>`**).
+1. Open any browser on a client PC and navigate to **`http://wpad`** (or **`http://wpad.<yourdomain>`** or **`http://<yourIP`**).
 2. Choose your preferred installation method from the onboarding card:
    * **Windows (Automated):** Download **`install-proxy-cert.ps1`**, right-click the file, and select **Run with PowerShell** to silently install the Root CA into the Local Machine Trusted Root store and configure Firefox automatically.
    * **Manual (`rootCA.crt`):** Download **`rootCA.crt`** and import it into your operating system's **Trusted Root Certification Authorities** store (see the on-page instructions for Windows, macOS, and Linux).
+   * **Anti-virus:** Your antivirus may block running the automated install of the certificate. Using the manual method should work.
 3. Close and reopen all browser windows so the new Root CA trust settings take effect.
 
 ## Open a Browser and Try It ;-)
@@ -303,59 +296,22 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
 
 ## How to Update the Blacklist or Whitelist
 
-1. **Manually Update Blacklists:** It is a good idea to periodically refresh your blacklists. Switch to `/opt/mosterho19-squidguard-workingdir` and run:
+1. **Automatic Nightly Updates:** The `install-step-two.sh` script builds a systemd timer `squidguard-nightly-update` to update the blacklists from the `ftp.ut-capitole.fr` site. The default is to run the update nightly at 2:00am. 
+   * The days of the week and times can be changed by running `sudo bash build-blacklist-systemd-job.sh` and following the prompts.
+2. **Add or Remove Blacklist Categories (`squidGuard.conf.template`):**
+   * Open a web browser and enter the following URL:
+     * **`http://wpad/manage.php`** or **`http://wpad.<yourdomain>/manage.php`** or **`http://<yourIP/manage.php`**
+   * Select and/or deselect from the approximately 76 categories to block or unblock. (the default install includes `ads`, `adult`, or `malware`).
+   * Press the `Save & Rebuild Databases` button and squidguard will compile the databases (.db). This can take a couple minutes, depending on the category selected.
+   * Optionally, press the `Refresh Status` button to see the progress of the rebuild.
+   * The following screen capture is the result of a successful build:
 
-   ```bash
-   cd /opt/mosterho19-squidguard-workingdir && sudo bash update-blacklist.sh
-   ```
+![Manage.php Example 1](Documentation/screen_caps/manage-example1.jpg)
 
-2. **Automate Nightly Updates:** See the **Additional Helpful Scripts** section below or view [build_cron_job.md](build_cron_job.md) for instructions on setting up a nightly cron job or systemd timer.
-3. **Add or Remove Blacklist Categories (`squidGuard.conf.template`):**
-   * Browse the downloaded blacklist categories to see what is available:
-
-     ```bash
-     cd /opt/mosterho19-squidguard-workingdir/squidguard/db/blacklists && ls
-     ```
-
-   * Inspect a specific category folder (note that some categories, like `gambling`, contain three files while others, like `redirector`, contain four):
-
-     ```bash
-     ls gambling
-     ```
-     *or*
-     ```bash
-     ls redirector
-     ```
-
-   * Back up `squidGuard.conf.template` before editing (for example, `cp squidGuard.conf.template squidGuard-keep.conf.template`), then open it:
-
-     ```bash
-     cd /opt/mosterho19-squidguard-workingdir && sudo nano squidGuard.conf.template
-     ```
-
-   * Copy and paste an existing `dest` block (such as `ads`, `adult`, or `malware`), rename it, and update the `domainlist` / `urllist` / `expressionlist` paths to match the new category folder.
-   * Add **`!<category_name>`** to the `pass` line inside the `acl` section. **Do not change the `redirect` line.**
-   * Recompile the SquidGuard databases and reload the container:
-
-     ```bash
-     sudo bash update-blacklist-part2.sh
-     ```
-
-4. **Update the Whitelist:**
-   * Open the whitelist domains file from `/opt/mosterho19-squidguard-workingdir`:
-
-     ```bash
-     cd /opt/mosterho19-squidguard-workingdir && sudo nano squidguard/db/whitelists/domains
-     ```
-
-   * Add any domains you want to allow, save the file, and rebuild the whitelist database:
-
-     ```bash
-     sudo bash update-blacklist-part2.sh
-     ```
-
-5. You should see confirmation output matching the screenshots earlier in this guide.
-
+3. **Update the Whitelist:**
+   * Utilizing the same `http://wpad/manage.php` web page, enter the websites to be whitelisted in the text box. 
+   * Press the `Save & Rebuild Databases` button. This will perform the same rebuild process as updating the blacklist categories.
+   * Press the `Refresh Status` button to see the progress of the rebuild.
 
 ## Additional Helpful Scripts
 
@@ -382,8 +338,7 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
    * **Client PC Cleanup (Manual):** On any Windows PC where you installed the proxy certificate, open **Manage computer certificates** (`certlm.msc`) -> **Trusted Root Certification Authorities**, locate the certificate matching your Organization (*Issued To*) name, and delete it. *(Be careful **not** to delete any built-in OS certificates.)*
 
 2. **IMPORTANT — Upstream Blacklist Download Reliability (`ftp.ut-capitole.fr`):**
-   The upstream scripts that download `blacklists.tar.gz` from `ftp.ut-capitole.fr` are not always reliable due to occasional FTP timeouts or site maintenance. When running `install-step-two.sh`, the script should automatically fall back to downloading a backup archive from Microsoft Azure—however, if both downloads fail, follow the manual fallback steps below:
-
+   The upstream scripts that download `blacklists.tar.gz` from `ftp.ut-capitole.fr` are not always reliable due to occasional FTP timeouts or site maintenance. When running `install-step-two.sh`, the script should automatically fall back to downloading a backup archive from Microsoft Azure; however, if both downloads fail, follow the manual fallback steps below:
 
    * **Manual Blacklist Download & Recovery Steps:**
      1. Open a browser and try downloading `blacklists.tar.gz` directly from the [UT Capitole Download Directory](https://dsi.ut-capitole.fr/blacklists/download/) (or the [UT Capitole Blacklists Homepage](https://dsi.ut-capitole.fr/blacklists/index.html) to check if the site is undergoing maintenance).
@@ -420,7 +375,7 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
 - [x] **Enable WPAD autodiscovery** *(Added Nov 28, 2026)*.
 - [x] **Enable `c-icap` for deeper webpage inspection** *(Added Dec 9, 2026)*.
 - [x] **Provide SSL Bump support** for encrypted `c-icap` inspection and include a one-click `rootCA.crt` installation for client PCs *(Added Dec 9, 2026)*.
-- [ ] **Build a web management UI** featuring blacklist categories with checkboxes to easily select, install, or remove categories.
+- [x] **Build a web management UI** featuring blacklist categories with checkboxes to easily select, install, or remove categories.
 - [ ] **Package as a `.deb` installer** for streamlined deployment on Ubuntu.
 - [ ] **Deploy on Microsoft Azure** using the current architecture (Ubuntu Server VM + Docker Compose).
 - [ ] **Convert into a self-contained Docker application** (eliminate host-level Ubuntu volume dependencies so everything runs cleanly out of the box).
