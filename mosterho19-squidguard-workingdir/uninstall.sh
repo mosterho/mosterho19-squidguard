@@ -55,6 +55,14 @@ case "$confirm" in
         sudo systemctl reset-failed
     fi
 
+    if systemctl list-unit-files | grep -q "squidguard-nightly-update"; then
+        echo "Disabling and removing squidguard-nightly-update systemd timer/service..."
+        sudo systemctl disable --now squidguard-nightly-update.service squidguard-nightly-update.timer 2>/dev/null || true
+        sudo rm -f /etc/systemd/system/squidguard-nightly-update.service /etc/systemd/system/squidguard-nightly-update.timer
+        sudo systemctl daemon-reload
+        sudo systemctl reset-failed
+    fi
+
     # 5. Remove /opt working directory and cloned repo in user's home folder
     echo "Removing $PROJECT_DIR..."
     sudo rm -rf "$PROJECT_DIR"

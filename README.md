@@ -58,7 +58,8 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
 1. Please don't perform a Docker pull directly from a terminal session or the Docker Hub website, as the image won't work as a standalone container. Follow this guide and use the bash scripts from the GitHub repository to build and configure the stack.
 2. **UPDATE (28 Nov 2026):** Added branch `'wpad'` — updated scripts to prompt interactively for configuration values (instead of manually editing `.env` and `docker-compose.yml`) and enabled WPAD automatic proxy discovery.
 3. **UPDATE (9 Dec 2026):** Added branch `'wpad+c-icap+ClamAV+sslbump'` — enabled Squid SSL Bump (`peek`, `splice`, and `bump`), automated Root CA/client certificate generation, and updated the Bootstrap block page with `rootCA.crt` and Windows PowerShell auto-installer downloads.
-4. If screenshots do not render on Docker Hub, view the README directly in the [GitHub repository](https://github.com/mosterho/mosterho19-squidguard).
+4. **UPDATE (27 Dec 2026):** Added web page `manage.php` to update blacklist groups and whitelist. Create systemd jobs to automate nightly blacklist updates.
+5. If screenshots do not render on Docker Hub, view the README directly in the [GitHub repository](https://github.com/mosterho/mosterho19-squidguard).
 
 > **Disclaimer:** AI assistance was used to review and enhance custom scripts and configurations (such as interactive prompts, file/directory existence checks, and ICAP/SSL Bump wiring), built on top of the core architecture and scripts written by the author.
 
@@ -69,15 +70,16 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
 2. **Plan DNS / DHCP Records:** Identify the DNS (`A` / `CNAME`) and/or DHCP Option 252 records needed for `wpad` and `proxy` on your network.
 3. **Clone the Repository:** Download the `wpad+c-icap+ClamAV+sslbump` branch from GitHub and copy `mosterho19-squidguard-workingdir` to `/opt/`.
 4. **Review Configuration Files (Optional):** Review `squid.conf` (such as `no_bump_domains` and `dns_nameservers`) or `generate-certificates.sh` if you want to customize defaults; otherwise, all scripts prompt interactively during setup.
-5. **Generate Certificates & Create Containers:** Run `sudo bash install-step-one.sh` to configure `.env`, generate your Root CA and server/client certificates, build `c-icap`, and pull/create the containers.
+5. **Create Docker Containers and Generate Certificates:** Run `sudo bash install-step-one.sh` to configure `.env`, generate your Root CA and server/client certificates, build `c-icap`, and pull/create the containers.
 6. **Build Blacklists & Start the Stack:** Run `sudo bash install-step-two.sh` to download and compile the SquidGuard blacklists and launch all services.
    * *Note:* See the **Issues** section if the blacklist download from either upstream site fails.
 7. **Verify All Containers Are Running:** Run `sudo docker compose ps` to confirm `clamav` (`healthy`), `c-icap` (`healthy`), `squidguard` (`Up`), and `httpd` (`Up`) are active *(allow 1–2 minutes on first boot for ClamAV to finish loading virus definitions)*.
-8. **Enroll Client PCs:** Browse to `http://wpad/` or `http://<yourIP` on your client machines to download and manually install **`rootCA.crt`** (or run the **`install-proxy-cert.ps1`** Windows auto-installer).
+8. **Download & Install `rootCA.crt` on Client PCs:** Browse to `http://wpad/` or `http://<yourIP>` on your client machines to download and manually install **`rootCA.crt`** (or run the **`install-proxy-cert.ps1`** Windows auto-installer).
 9. **Apply DNS / DHCP Records:** If you waited to add your `wpad` and `proxy` DNS/DHCP entries, create them now.
+10. **Open a Browser and Confirm Functionality** Open a new browser window and confirm the blacklist web page appears, along with the `c-icap` block page appears.
 
 
-## Install Ubuntu Server
+## Prepare Ubuntu Server
 
 1. Install **Ubuntu Server 22.04.5 LTS** or **26.04.1 LTS** (preferred). My test VM runs on VMware Workstation with **8 GB RAM**, **1 processor / 4 cores**, and **50 GB disk**.
    * Accept the defaults during installation (enter your name, server name, username, etc.), **except be sure to check the box to install `openssh-server`**.
@@ -102,7 +104,7 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
 
 5. Once the system has rebooted and is back online, log in with your regular username and password so you are at your `user@server:~$` prompt.
 
-## DNS / BIND and DHCP Required Entries
+## Plan DNS / DHCP Records
 
 1. Explaining full DNS/BIND or DHCP server administration is beyond the scope of this guide. If you already have a live proxy on your network, you can wait until the end of this setup before updating these records to minimize downtime during cutover.
 2. Add at least three entries to your **DNS forward lookup zone**:
@@ -113,7 +115,7 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
 4. *(Optional)* If your network uses **DHCP for WPAD discovery** instead of DNS, configure **DHCP Option 252** to point to `http://yourdomain.local`.
 
 
-## Download Folders and Files from GitHub
+## Clone the Repository
 
 1. Make sure you are in your `/home/<user>` directory on the Ubuntu server, then run the following commands (include `sudo`!):
 
@@ -139,7 +141,7 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
    ![Pic of server home folder structure](Documentation/screen_caps/squid_initial_tree.jpg)
 
 
-## Overview & Optional Changes to Configuration Files
+## Review Configuration Files (Optional)
 
 1. You **may** need to make changes to `squid.conf` and `squidGuard.conf.template`, though these should be the only files that might require manual edits.
 2. When editing files, make sure you are inside `/opt/mosterho19-squidguard-workingdir` and **not** in your home folder's cloned copy (`~/mosterho19-squidguard/...`).
@@ -148,13 +150,13 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
    * **`squidGuard.conf.template`** — Template used to generate `squidGuard.conf` at container startup. Pre-configured with `localnet` ACLs, a whitelist, and blacklists for `ads`, `adult`, and `malware`. Instructions on adding or removing categories are further down in this document.
    * **`generate-certificates.sh`** — Generates the Root CA, server certificate, and client `.p12` bundle for SSL Bump, and publishes `rootCA.crt` for client downloads. It is called automatically when you run `install-step-one.sh`.
    * **`install-step-one.sh`** — Prompts for your domain, WPAD/proxy hostnames, email address, and SSL certificate details, creates `.env`, runs `generate-certificates.sh`, builds `c-icap`, and creates all four containers. *(Please enter a legitimate email address when prompted, as the upstream blacklist FTP server uses it for anonymous login etiquette.)*
-   * **`install-step-two.sh`** — Downloads the blacklists, compiles the SquidGuard binary `.db` files, and starts the full stack. The only prompt is *"Are you ready?"*, followed by fast-scrolling output. Compiling large categories (like `adult`) can take 1–2 minutes and may appear paused while building.
-   * **`c-icap/`** — Contains the custom `Dockerfile` and configuration files (`c-icap.conf`, `srv_content_filtering.conf`, and `virus_scan.conf.template`) for deep HTML content filtering and ClamAV virus scanning.
+   * **`install-step-two.sh`** — Downloads the blacklists, compiles the SquidGuard binary `.db` files, and starts the full stack. The only prompt is *"Are you ready?"*. Compiling large categories (like `adult`) can take 1–2 minutes and may appear paused while building.
+   * **`c-icap/`** — Contains the custom `Dockerfile` and configuration files (`c-icap.conf`, `srv_content_filtering.conf`, and `virus_scan.conf.template`) for HTML content filtering and ClamAV virus scanning.
    * **`squidguarderrors/`** — Web root served by the `httpd` container, containing the Bootstrap block page (`index.html`), the blacklist/whitelist management page (`manage.php`), `rootCA.crt`, and the Windows PowerShell certificate auto-installer (`install-proxy-cert.ps1`).
    * **Helper `.sh` scripts** — You should not need to manually edit any `.sh` files, as they read your environment variables from `.env` generated during `install-step-one.sh`.
 
 
-## Generate Certificates & Create Docker Containers
+## Create Docker Containers and Generate Certificates
 
 1. Make sure you are inside `/opt/mosterho19-squidguard-workingdir` and have `sudo` privileges.
 2. Run the setup script:
@@ -165,10 +167,10 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
 
 3. Answer the interactive prompts for your domain name, WPAD/proxy hostnames, email address, and SSL certificate details.
 4. The script automatically runs `generate-certificates.sh` to create your internal Root CA (`rootCA.crt`), Squid SSL Bump bundle (`squidCA.pem`), server certificate, and a client `.p12` certificate bundle (which can be used in the future for certificate-based client proxy authentication instead of usernames and passwords).
-   * *Note: The root certificate on every PC is necessary to perform SSL bump.* 
+   * *Note: The root certificate is necessary on every PC to perform SSL bump.* 
 
    ![Pic of successful step one](Documentation/screen_caps/squid_install_stepone_first.jpg)
-5. It then creates your `.env` file, pulls the upstream images (`squidguard`, `httpd`, and `clamav`), builds the local `c-icap` image, and creates all four containers.
+5. The script creates the `.env` file, pulls the upstream images (`squidguard`, `httpd`, and `clamav`), builds the local `c-icap` image, and creates all four containers.
 
    ![Pic of successful step one](Documentation/screen_caps/squid_install_stepone_secondA.jpg)
 
@@ -176,7 +178,7 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
 
    ![Pic of successful step one](Documentation/screen_caps/squid_install_stepone_third.jpg)
 
-## Setup Blacklists & Start Containers
+## Build Blacklists & Start the Stack
 
 1. Run the second installation script:
 
@@ -197,9 +199,7 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
 
    ![Pic of unsuccessful blacklist download](Documentation/screen_caps/Docker-update-blacklist-failed.jpg)
 
-7. In the unlikely event that the Microsoft Azure fallback download also fails, jump down to the **[Issues](#issues)** section, follow the manual download instructions, and then return here.<a id="custom-target"></a>
-
-8. Once the blacklist files are downloaded and compiled **(whether automatically or manually)**, your results will look similar to this:
+8. Once the blacklist files are downloaded and compiled, your results will look similar to this:
 
    ![Tree view of folder structure](Documentation/screen_caps/squid_install_steptwo_finished.jpg)
 
@@ -211,7 +211,7 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
    
    ![Screen capture after successful install-step-two.sh](./Documentation/screen_caps/squid_install_steptwo_fourth_tree.jpg)
 
-## Confirm All Services Are Running
+## Verify All Containers Are Running
 
 1. Confirm that all four containers (`clamav`, `c-icap`, `squidguard`, and `httpd`) are up and healthy:
 
@@ -284,25 +284,39 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
    * **Anti-virus:** Your antivirus may block running the automated install of the certificate. Using the manual method should work.
 3. Close and reopen all browser windows so the new Root CA trust settings take effect.
 
-## Open a Browser and Try It ;-)
-
-1. Configure your client device for **WPAD automatic proxy discovery**:
-   * **Windows:** Open **Settings -> Network & internet -> Proxy** and turn **Automatically detect settings** **On** (leave *Use setup script* and *Manual proxy setup* off).
-   * **Firefox:** Open **Settings -> General -> Network Settings** and select **Auto-detect proxy settings for this network** *(do not use "Use system proxy settings" unless Firefox is configured to import Windows enterprise roots)*.
-2. Open a browser and navigate to a blacklisted website (or `https://example.com` to test HTTPS content inspection). You should see your custom block page:
+## (Optional) Test Functionality of the Proxy Before Cutover
+1. If you want to test the proxy before changing DNS and/or DHCP records, perform the following:
+   * **Windows:** Open **Settings -> Network & internet -> Proxy** in the **Manual proxy setup** box click on **Set up**. Click on the `Use a proxy server` button to change from **off** to **on**, enter the `IP address` of the proxy server and `3128` as the port, then click **Save**.
+   * For convenience keep the **Proxy** system window open for now.
+2. Open a new browser window and navigate to a blacklisted website. You should see the custom block page:
 
    ![Results of opening a browser and successfully blocking a site](Documentation/screen_caps/squid_install_post_install_squidguarderror_wpad.jpg)
 
+## Apply DNS / DHCP Records
+1. Apply any DNS and DHCP records using their respective settings. These were determined in the **Plan DNS / DHCP Records** section above.
+
+## Open a Browser and Try It ;-)
+1. If you tested the proxy using the optional steps above, click on the `Use a proxy server` button from **On** to **Off**, then click **Save**.
+2. Configure your client device for **WPAD automatic proxy discovery**:
+   * **Windows:** Open **Settings -> Network & internet -> Proxy** and turn **Automatically detect settings** **On** (leave *Use setup script* and *Manual proxy setup* off).
+   * **Firefox:** Open **Settings -> General -> Network Settings** and select **Auto-detect proxy settings for this network** *(do not use "Use system proxy settings" unless Firefox is configured to import Windows enterprise roots)*.
+3. Open a new browser window (do not just open a tab; this is necessary for the above changes to take effect) and navigate to a blacklisted website. You should see your custom block page:
+
+   ![Results of opening a browser and successfully blocking a site](Documentation/screen_caps/squid_install_post_install_squidguarderror_wpad.jpg)
+
+4. Open `https://example.com` to test HTTPS content inspection in c-icap. You should see the default c-icap block page.
+
+    ![Results of opening browser to https://example.com](Documentation/screen_caps/squid_install_post_install_cicap_confimation.jpg)
 
 ## How to Update the Blacklist or Whitelist
 
 1. **Automatic Nightly Updates:** The `install-step-two.sh` script builds a systemd timer `squidguard-nightly-update` to update the blacklists from the `ftp.ut-capitole.fr` site. The default is to run the update nightly at 2:00am. 
-   * The days of the week and times can be changed by running `sudo bash build-blacklist-systemd-job.sh` and following the prompts.
+   * The days of the week and time can be changed by running `sudo bash build-blacklist-systemd-job.sh` and following the prompts.
 2. **Add or Remove Blacklist Categories (`squidGuard.conf.template`):**
    * Open a web browser and enter the following URL:
-     * **`http://wpad/manage.php`** or **`http://wpad.<yourdomain>/manage.php`** or **`http://<yourIP/manage.php`**
-   * Select and/or deselect from the approximately 76 categories to block or unblock. (the default install includes `ads`, `adult`, or `malware`).
-   * Press the `Save & Rebuild Databases` button and squidguard will compile the databases (.db). This can take a couple minutes, depending on the category selected.
+     * **`http://wpad/manage.php`** or **`http://wpad.<yourdomain>/manage.php`** or **`http://<yourIP>/manage.php`**
+   * Select and/or deselect checkboxes from the blacklist categories to block or unblock. (the default install includes `ads`, `adult`, and `malware`).
+   * Press the `Save & Rebuild Databases` button and squidguard will compile the databases (.db files). This can take a couple minutes, depending on the category selected.
    * Optionally, press the `Refresh Status` button to see the progress of the rebuild.
    * The following screen capture is the result of a successful build:
 
@@ -316,6 +330,8 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
 ## Additional Helpful Scripts
 
 1. **`access-docker-container.sh`** — Opens an interactive terminal shell inside the currently running `squidguard` container.
+   * From here, commands such as `top`, `df`, `tail /var/log/squid/access.log` and so forth can be run to access addtional information about the Docker Squid session.
+2. Certain commands can be run from a terminal session without accessing the docker session itself. The following can be run to check the status on clamav: `sudo docker compose logs clamav`
 2. **`generate-certificates.sh`** — Invoked automatically by `install-step-one.sh`, or can be run standalone later if you need to rotate your Root CA or issue new client `.p12` certificates.
 3. **[`build_cron_job.md`](./build_cron_job.md)** — Documents several methods for scheduling a nightly cron job or systemd timer to run `update-blacklist.sh` automatically.
    * *Note:* If the upstream download from `ftp.ut-capitole.fr` temporarily fails during a scheduled run, the job will log an error even when your cron/systemd configuration is completely valid.
@@ -323,7 +339,7 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
 
 ## Issues
 
-1. **Resetting / Uninstalling a Failed Test Installation:**
+1. **Resetting / Uninstalling a Test Installation:**
    If you make a configuration mistake or want to wipe everything and start fresh, you can run the included `uninstall.sh` script (or follow the manual steps below):
 
    ```bash
@@ -333,38 +349,9 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
    * **What `uninstall.sh` cleans up automatically:**
      * Backs up/copies certificates from `/opt/mosterho19-squidguard-workingdir/certs` to your `$HOME/mosterho19-squidguard-certs-backup` (in case they're needed).
      * Stops and removes all Docker containers, networks, and volumes (`docker compose down -v`).
-     * Disables and removes `/etc/systemd/system/squidguard-update.service` and `squidguard-update.timer` (if configured), then reloads `systemd`.
+     * Disables and removes systemd jobs created, then reloads `systemd`.
      * Deletes `/opt/mosterho19-squidguard-workingdir` and `~/mosterho19-squidguard`.
    * **Client PC Cleanup (Manual):** On any Windows PC where you installed the proxy certificate, open **Manage computer certificates** (`certlm.msc`) -> **Trusted Root Certification Authorities**, locate the certificate matching your Organization (*Issued To*) name, and delete it. *(Be careful **not** to delete any built-in OS certificates.)*
-
-2. **IMPORTANT — Upstream Blacklist Download Reliability (`ftp.ut-capitole.fr`):**
-   The upstream scripts that download `blacklists.tar.gz` from `ftp.ut-capitole.fr` are not always reliable due to occasional FTP timeouts or site maintenance. When running `install-step-two.sh`, the script should automatically fall back to downloading a backup archive from Microsoft Azure; however, if both downloads fail, follow the manual fallback steps below:
-
-   * **Manual Blacklist Download & Recovery Steps:**
-     1. Open a browser and try downloading `blacklists.tar.gz` directly from the [UT Capitole Download Directory](https://dsi.ut-capitole.fr/blacklists/download/) (or the [UT Capitole Blacklists Homepage](https://dsi.ut-capitole.fr/blacklists/index.html) to check if the site is undergoing maintenance).
-     2. As a last resort, download the backup copy from the [Azure Blob Fallback Archive](https://blacklistdownload.blob.core.windows.net/blacklist-copy-dsi-ut-capitole/blacklists.tar.gz) to your local `Downloads` folder.
-     3. Transfer `blacklists.tar.gz` to `/opt/mosterho19-squidguard-workingdir/squidguard/db` on your Ubuntu server. If you downloaded it on a Windows PC, run:
-
-        ```powershell
-        scp C:\Users\<user>\Downloads\blacklists.tar.gz <user>@<server-ip>:/opt/mosterho19-squidguard-workingdir/squidguard/db
-        ```
-
-        *(If permissions prevent uploading directly into `/opt/...`, upload to your home folder first and move it with `sudo`:)*
-
-        ```powershell
-        scp C:\Users\<user>\Downloads\blacklists.tar.gz <user>@<server-ip>:/home/<user>
-        ```
-        ```bash
-        sudo cp /home/<user>/blacklists.tar.gz /opt/mosterho19-squidguard-workingdir/squidguard/db
-        ```
-
-     4. Switch to `/opt/mosterho19-squidguard-workingdir` and run the database compiler module directly (**do not** re-run `install-step-two.sh`, or it will attempt the failing download again):
-
-        ```bash
-        cd /opt/mosterho19-squidguard-workingdir && sudo bash update-blacklist-part2.sh
-        ```
-
-     5. Once the databases finish compiling, [return to the installation steps above](#custom-target).
 
 ## Next Steps for this Project
 
