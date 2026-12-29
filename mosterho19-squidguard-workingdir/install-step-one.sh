@@ -62,7 +62,7 @@ while true; do
         echo "Creating .env file in $PROJECT_DIR..."
         cat <<EOF >.env
 # Domain and host configuration for WPAD and Squid Proxy
-VERSION=3.2.2
+VERSION=3.2.3
 DOMAIN_NAME=${DOMAIN_NAME}
 WPAD_HOST=${WPAD_HOST}
 WPAD_PORT=80
@@ -88,10 +88,9 @@ EOF
         set +a
 
         echo "Docker pull..."
-        sudo docker compose pull --ignore-buildable
+        sudo docker compose pull
 
-        echo "Docker build & create..."
-        sudo docker compose build c-icap
+        echo "Creating containers..."
         sudo docker compose create
 
         sudo docker compose ps -a

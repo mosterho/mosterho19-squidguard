@@ -8,21 +8,23 @@ I realize that SquidGuard hasn't been maintained for some time, and the `squidgu
 | :------------------------------- | :-------| :------------------------------------------------------------------------------------------------------ |
 | **`basic_squidguard`**           |   1.0   | Base Squid + SquidGuard + HTTPD block page server                                                       |
 | **`wpad`**                       |   2.0   | Adds WPAD / PAC automatic proxy discovery for network browsers                                          |
-| **`wpad+c-icap+ClamAV+sslbump`** |  3.2.2  | Adds Squid SSL Bump (`peek` / `splice` / `bump`), Root CA generation, and client certificate onboarding |
+| **`wpad+c-icap+ClamAV+sslbump`** |  3.2.3  | Adds Squid SSL Bump (`peek` / `splice` / `bump`), Root CA generation, and client certificate onboarding |
 
 > *"The first 90 percent of the code accounts for the first 90 percent of the development time. The remaining 10 percent of the code accounts for the other 90 percent of the development time."* — Tom Cargill
 
 * **GitHub Repository:** [mosterho/mosterho19-squidguard](https://github.com/mosterho/mosterho19-squidguard)
-* **Docker Hub Image:** [mosterho19/squidguard](https://hub.docker.com/r/mosterho19/squidguard)
+* **Docker Hub Images:** [mosterho19/squidguard](https://hub.docker.com/r/mosterho19/squidguard) | [mosterho19/c-icap](https://hub.docker.com/r/mosterho19/c-icap)
+
 
 ## Architecture Overview (4-Container Stack)
 
 In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates four containers on an internal bridge network:
 
 1. **`squidguard` (Squid + SquidGuard + SSL Bump):** Listens on proxy port `3128`, intercepts and decrypts HTTPS traffic using your internal Root CA (`peek` / `splice` / `bump`), blocks blacklisted domains via SquidGuard, and forwards HTTP/HTTPS payloads over ICAP.
-2. **`c-icap` (ICAP Content Adaptation Server):** Listens internally on port `1344`, inspects decrypted webpage headers and HTML bodies for keyword rules (`srv_content_filtering`), and hands file downloads off to ClamAV (`virus_scan`).
-3. **`clamav` (ClamAV Antivirus Daemon):** Runs `clamd` (`3310`) and `freshclam` with a persistent signature volume (`clamav_db`) and shared scan volume (`scan_tmp`) for real-time malware scanning.
-4. **`httpd` (Apache Web Server):** Listens on port `80` to serve WPAD/PAC auto-discovery files (`wpad.dat` / `proxy.pac`), Bootstrap block pages, and one-click client certificate onboarding files (`rootCA.crt` and `install-proxy-cert.ps1`).
+2. **`c-icap` (`mosterho19/c-icap` ICAP Server):** Listens internally on port `1344`, inspects decrypted webpage headers and HTML bodies for keyword rules (`srv_content_filtering`), and hands file downloads off to ClamAV (`virus_scan`).
+3. **`clamav` (`clamav/clamav` Antivirus Daemon):** Runs `clamd` (`3310`) and `freshclam` with a persistent signature volume (`clamav_db`) and shared scan volume (`scan_tmp`) for real-time malware scanning.
+4. **`httpd` (`php:8-apache` Web Server):** Listens on port `80` to serve WPAD/PAC auto-discovery files (`wpad.dat` / `proxy.pac`), Bootstrap block pages, `manage.php` filter administration, and one-click client certificate onboarding files (`rootCA.crt` and `install-proxy-cert.ps1`).
+
 
 ### Traffic Flow Diagram
 
@@ -55,10 +57,10 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
 
 ### Notes
 
-1. Please don't perform a Docker pull directly from a terminal session or the Docker Hub website, as the image won't work as a standalone container. Follow this guide and use the bash scripts from the GitHub repository to build and configure the stack.
+1. 1. Please don't perform a `docker pull` directly from a terminal session or the Docker Hub website, as `mosterho19/squidguard` and `mosterho19/c-icap` are designed to run together via Docker Compose rather than as standalone containers. Follow this guide and use the bash scripts from the GitHub repository to build and configure the stack.
 2. **UPDATE (28 Nov 2026):** Added branch `'wpad'` — updated scripts to prompt interactively for configuration values (instead of manually editing `.env` and `docker-compose.yml`) and enabled WPAD automatic proxy discovery.
 3. **UPDATE (9 Dec 2026):** Added branch `'wpad+c-icap+ClamAV+sslbump'` — enabled Squid SSL Bump (`peek`, `splice`, and `bump`), automated Root CA/client certificate generation, and updated the Bootstrap block page with `rootCA.crt` and Windows PowerShell auto-installer downloads.
-4. **UPDATE (27 Dec 2026):** Added web page `manage.php` to update blacklist groups and whitelist. Create systemd jobs to automate nightly blacklist updates.
+4. **UPDATE (27 Dec 2026):** Added web page `manage.php` to update blacklist groups and whitelist, created systemd jobs to automate nightly blacklist updates, and published pre-built `mosterho19/c-icap` on Docker Hub to eliminate local image builds during setup.
 5. If screenshots do not render on Docker Hub, view the README directly in the [GitHub repository](https://github.com/mosterho/mosterho19-squidguard).
 
 > **Disclaimer:** AI assistance was used to review and enhance custom scripts and configurations (such as interactive prompts, file/directory existence checks, and ICAP/SSL Bump wiring), built on top of the core architecture and scripts written by the author.
@@ -70,13 +72,13 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
 2. **Plan DNS / DHCP Records:** Identify the DNS (`A` / `CNAME`) and/or DHCP Option 252 records needed for `wpad` and `proxy` on your network.
 3. **Clone the Repository:** Download the `wpad+c-icap+ClamAV+sslbump` branch from GitHub and copy `mosterho19-squidguard-workingdir` to `/opt/`.
 4. **Review Configuration Files (Optional):** Review `squid.conf` (such as `no_bump_domains` and `dns_nameservers`) or `generate-certificates.sh` if you want to customize defaults; otherwise, all scripts prompt interactively during setup.
-5. **Create Docker Containers and Generate Certificates:** Run `sudo bash install-step-one.sh` to configure `.env`, generate your Root CA and server/client certificates, build `c-icap`, and pull/create the containers.
+5. **Create Docker Containers and Generate Certificates:** Run `sudo bash install-step-one.sh` to configure `.env`, generate your Root CA and server/client certificates, and pull/create all four containers (`mosterho19/squidguard`, `mosterho19/c-icap`, `clamav/clamav`, and `php:8-apache`).
 6. **Build Blacklists & Start the Stack:** Run `sudo bash install-step-two.sh` to download and compile the SquidGuard blacklists and launch all services.
    * *Note:* See the **Issues** section if the blacklist download from either upstream site fails.
 7. **Verify All Containers Are Running:** Run `sudo docker compose ps` to confirm `clamav` (`healthy`), `c-icap` (`healthy`), `squidguard` (`Up`), and `httpd` (`Up`) are active *(allow 1–2 minutes on first boot for ClamAV to finish loading virus definitions)*.
 8. **Download & Install `rootCA.crt` on Client PCs:** Browse to `http://wpad/` or `http://<yourIP>` on your client machines to download and manually install **`rootCA.crt`** (or run the **`install-proxy-cert.ps1`** Windows auto-installer).
 9. **Apply DNS / DHCP Records:** If you waited to add your `wpad` and `proxy` DNS/DHCP entries, create them now.
-10. **Open a Browser and Confirm Functionality** Open a new browser window and confirm the blacklist web page appears, along with the `c-icap` block page appears.
+10. **Open a Browser and Confirm Functionality** Open a new browser window and confirm the blacklist web page appears, along with the `c-icap` block page.
 
 
 ## Prepare Ubuntu Server
@@ -151,7 +153,7 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
    * **`generate-certificates.sh`** — Generates the Root CA, server certificate, and client `.p12` bundle for SSL Bump, and publishes `rootCA.crt` for client downloads. It is called automatically when you run `install-step-one.sh`.
    * **`install-step-one.sh`** — Prompts for your domain, WPAD/proxy hostnames, email address, and SSL certificate details, creates `.env`, runs `generate-certificates.sh`, builds `c-icap`, and creates all four containers. *(Please enter a legitimate email address when prompted, as the upstream blacklist FTP server uses it for anonymous login etiquette.)*
    * **`install-step-two.sh`** — Downloads the blacklists, compiles the SquidGuard binary `.db` files, and starts the full stack. The only prompt is *"Are you ready?"*. Compiling large categories (like `adult`) can take 1–2 minutes and may appear paused while building.
-   * **`c-icap/`** — Contains the custom `Dockerfile` and configuration files (`c-icap.conf`, `srv_content_filtering.conf`, and `virus_scan.conf.template`) for HTML content filtering and ClamAV virus scanning.
+   * **`c-icap/`** — Contains the configuration files (`c-icap.conf`, `srv_content_filtering.conf`, and `virus_scan.conf.template`) mounted into the `mosterho19/c-icap` container for HTML content filtering and ClamAV virus scanning, along with the reference `Dockerfile` used to build the image.
    * **`squidguarderrors/`** — Web root served by the `httpd` container, containing the Bootstrap block page (`index.html`), the blacklist/whitelist management page (`manage.php`), `rootCA.crt`, and the Windows PowerShell certificate auto-installer (`install-proxy-cert.ps1`).
    * **Helper `.sh` scripts** — You should not need to manually edit any `.sh` files, as they read your environment variables from `.env` generated during `install-step-one.sh`.
 
@@ -170,7 +172,8 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
    * *Note: The root certificate is necessary on every PC to perform SSL bump.* 
 
    ![Pic of successful step one](Documentation/screen_caps/squid_install_stepone_first.jpg)
-5. The script creates the `.env` file, pulls the upstream images (`squidguard`, `httpd`, and `clamav`), builds the local `c-icap` image, and creates all four containers.
+5. The script creates the `.env` file, pulls all four pre-built images (`mosterho19/squidguard`, `mosterho19/c-icap`, `clamav/clamav`, and `php:8-apache`), and creates the containers:
+
 
    ![Pic of successful step one](Documentation/screen_caps/squid_install_stepone_secondA.jpg)
 
@@ -277,7 +280,7 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
 
 ## Download & Install `rootCA.crt` on Client PCs
 
-1. Open any browser on a client PC and navigate to **`http://wpad`** (or **`http://wpad.<yourdomain>`** or **`http://<yourIP`**).
+1. Open any browser on a client PC and navigate to **`http://wpad`** (or **`http://wpad.<yourdomain>`** or **`http://<yourIP>`**).
 2. Choose your preferred installation method from the onboarding card:
    * **Windows (Automated):** Download **`install-proxy-cert.ps1`**, right-click the file, and select **Run with PowerShell** to silently install the Root CA into the Local Machine Trusted Root store and configure Firefox automatically.
    * **Manual (`rootCA.crt`):** Download **`rootCA.crt`** and import it into your operating system's **Trusted Root Certification Authorities** store (see the on-page instructions for Windows, macOS, and Linux).
@@ -330,10 +333,10 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
 ## Additional Helpful Scripts
 
 1. **`access-docker-container.sh`** — Opens an interactive terminal shell inside the currently running `squidguard` container.
-   * From here, commands such as `top`, `df`, `tail /var/log/squid/access.log` and so forth can be run to access addtional information about the Docker Squid session.
+   * From here, commands such as `top`, `df`, `tail /var/log/squid/access.log` and so forth can be run to access additional information about the Docker Squid session.
 2. Certain commands can be run from a terminal session without accessing the docker session itself. The following can be run to check the status on clamav: `sudo docker compose logs clamav`
-2. **`generate-certificates.sh`** — Invoked automatically by `install-step-one.sh`, or can be run standalone later if you need to rotate your Root CA or issue new client `.p12` certificates.
-3. **[`build_cron_job.md`](./build_cron_job.md)** — Documents several methods for scheduling a nightly cron job or systemd timer to run `update-blacklist.sh` automatically.
+3. **`generate-certificates.sh`** — Invoked automatically by `install-step-one.sh`, or can be run standalone later if you need to rotate your Root CA or issue new client `.p12` certificates.
+4. **[`build_cron_job.md`](./build_cron_job.md)** — Documents several methods for scheduling a nightly cron job or systemd timer to update the blacklists automatically.
    * *Note:* If the upstream download from `ftp.ut-capitole.fr` temporarily fails during a scheduled run, the job will log an error even when your cron/systemd configuration is completely valid.
 
 
@@ -355,7 +358,7 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
 
 ## Next Steps for this Project
 
-- [x] **Automate nightly blacklist updates** via a CRON job (both on the Ubuntu host and within the Docker container).
+- [x] **Automate nightly blacklist updates** via a systemd timer `squidguard-nightly-update.timer` (both on the Ubuntu host and within the Docker container).
   * See **Additional Helpful Scripts** above and [`build_cron_job.md`](./build_cron_job.md) for installation instructions.
 - [x] **Autostart containers on server reboot.**
   * Updated Bash scripts to use Docker Compose (`restart: unless-stopped` / Docker service auto-recovery) so services in `docker-compose.yml` restart automatically after a crash or system reboot.

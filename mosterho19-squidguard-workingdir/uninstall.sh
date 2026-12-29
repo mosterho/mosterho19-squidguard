@@ -72,6 +72,12 @@ case "$confirm" in
         sudo rm -rf "$REAL_HOME/mosterho19-squidguard"
     fi
 
+    # Remove the global update script if installed
+    if [ -f /usr/local/bin/update-squidguard.sh ]; then
+        echo "Removing /usr/local/bin/update-squidguard.sh..."
+        sudo rm -f /usr/local/bin/update-squidguard.sh
+    fi
+
     echo ""
     echo "Server cleanup complete!"
     echo "REMINDER: On each Windows/client PC where you installed the proxy certificate,"
