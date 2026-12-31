@@ -57,7 +57,7 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
 
 ### Notes
 
-1. 1. Please don't perform a `docker pull` directly from a terminal session or the Docker Hub website, as `mosterho19/squidguard` and `mosterho19/c-icap` are designed to run together via Docker Compose rather than as standalone containers. Follow this guide and use the bash scripts from the GitHub repository to build and configure the stack.
+1. Please don't perform a `docker pull` directly from a terminal session or the Docker Hub website, as `mosterho19/squidguard` and `mosterho19/c-icap` are designed to run together via Docker Compose rather than as standalone containers. Follow this guide and use the bash scripts from the GitHub repository to build and configure the stack.
 2. **UPDATE (28 Nov 2026):** Added branch `'wpad'` — updated scripts to prompt interactively for configuration values (instead of manually editing `.env` and `docker-compose.yml`) and enabled WPAD automatic proxy discovery.
 3. **UPDATE (9 Dec 2026):** Added branch `'wpad+c-icap+ClamAV+sslbump'` — enabled Squid SSL Bump (`peek`, `splice`, and `bump`), automated Root CA/client certificate generation, and updated the Bootstrap block page with `rootCA.crt` and Windows PowerShell auto-installer downloads.
 4. **UPDATE (27 Dec 2026):** Added web page `manage.php` to update blacklist groups and whitelist, created systemd jobs to automate nightly blacklist updates, and published pre-built `mosterho19/c-icap` on Docker Hub to eliminate local image builds during setup.
@@ -74,7 +74,6 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
 4. **Review Configuration Files (Optional):** Review `squid.conf` (such as `no_bump_domains` and `dns_nameservers`) or `generate-certificates.sh` if you want to customize defaults; otherwise, all scripts prompt interactively during setup.
 5. **Create Docker Containers and Generate Certificates:** Run `sudo bash install-step-one.sh` to configure `.env`, generate your Root CA and server/client certificates, and pull/create all four containers (`mosterho19/squidguard`, `mosterho19/c-icap`, `clamav/clamav`, and `php:8-apache`).
 6. **Build Blacklists & Start the Stack:** Run `sudo bash install-step-two.sh` to download and compile the SquidGuard blacklists and launch all services.
-   * *Note:* See the **Issues** section if the blacklist download from either upstream site fails.
 7. **Verify All Containers Are Running:** Run `sudo docker compose ps` to confirm `clamav` (`healthy`), `c-icap` (`healthy`), `squidguard` (`Up`), and `httpd` (`Up`) are active *(allow 1–2 minutes on first boot for ClamAV to finish loading virus definitions)*.
 8. **Download & Install `rootCA.crt` on Client PCs:** Browse to `http://wpad/` or `http://<yourIP>` on your client machines to download and manually install **`rootCA.crt`** (or run the **`install-proxy-cert.ps1`** Windows auto-installer).
 9. **Apply DNS / DHCP Records:** If you waited to add your `wpad` and `proxy` DNS/DHCP entries, create them now.
@@ -175,7 +174,7 @@ In the full **`wpad+c-icap+ClamAV+sslbump`** branch, Docker Compose orchestrates
 5. The script creates the `.env` file, pulls all four pre-built images (`mosterho19/squidguard`, `mosterho19/c-icap`, `clamav/clamav`, and `php:8-apache`), and creates the containers:
 
 
-   ![Pic of successful step one](Documentation/screen_caps/squid_install_stepone_secondA.jpg)
+   ![Pic of successful step one](Documentation/screen_caps/squid_install_stepone_third_install_images.jpg)
 
 6. At the end, the script displays `sudo docker compose ps -a` showing all four containers in the **`Created`** state:
 
