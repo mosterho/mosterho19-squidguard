@@ -41,8 +41,8 @@ case "$confirm" in
 
     # 3. Remove custom c-icap local image if present
     echo "Removing local c-icap Docker image (if present)..."
-    sudo docker rmi local/c-icap:latest mosterho19-squidguard-workingdir-c-icap:latest 2>/dev/null || true
-    sudo docker rmi clamav/clamav mosterho19/squidguard
+    #sudo docker rmi local/c-icap:latest mosterho19-squidguard-workingdir-c-icap:latest 2>/dev/null || true
+    sudo docker rmi clamav/clamav mosterho19/c-icap mosterho19/squidguard php:8-apache 2>/dev/null || true
 
     # 4. Disable and remove systemd blacklist update timer/service if installed
 
