@@ -68,6 +68,7 @@ WPAD_HOST=${WPAD_HOST}
 WPAD_PORT=80
 PROXY_HOST=${PROXY_HOST}
 PROXY_PORT=3128
+SERVER_IP=${SERVER_IP}
 EMAIL_ADDRESS=${EMAIL_ADDRESS}
 EOF
 
@@ -75,6 +76,12 @@ EOF
         if [ -f "./c-icap/c-icap.conf" ]; then
             echo "Updating ServerAdmin email in ./c-icap/c-icap.conf..."
             sed -i "s|^ServerAdmin .*|ServerAdmin ${EMAIL_ADDRESS}|" ./c-icap/c-icap.conf
+        fi
+
+        # Update wpad string with SERVER_IP in install-proxy-cert.ps1 if the file exists
+        if [ -f "./install-proxy-cert.ps1" ]; then 
+            echo "Updating WPAD string with SERVER_IP in ./install-proxy-cert.ps1..."
+            sed -i "s|wpad|${SERVER_IP}|" ./install-proxy-cert.ps1
         fi
 
         # Export variables and invoke generate-certificates.sh as a separate script
