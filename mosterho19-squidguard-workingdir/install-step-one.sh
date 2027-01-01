@@ -79,9 +79,9 @@ EOF
         fi
 
         # Update wpad string with SERVER_IP in install-proxy-cert.ps1 if the file exists
-        if [ -f "./install-proxy-cert.ps1" ]; then 
-            echo "Updating WPAD string with SERVER_IP in ./install-proxy-cert.ps1..."
-            sed -i "s|wpad|${SERVER_IP}|" ./install-proxy-cert.ps1
+        if [ -f "./squidguarderrors/install-proxy-cert.ps1" ]; then 
+            echo "Updating WPAD string with SERVER_IP in ./squidguarderrors/install-proxy-cert.ps1..."
+            sed -i "s|wpad|${SERVER_IP}|" ./squidguarderrors/install-proxy-cert.ps1
         fi
 
         # Export variables and invoke generate-certificates.sh as a separate script

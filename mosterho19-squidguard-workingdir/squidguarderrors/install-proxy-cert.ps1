@@ -4,6 +4,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
     exit
 }
 
+# String "wpad" will be replaced with the actual SERVER_IP during installation via install-step-one.sh
 $CertUrl  = "http://wpad/rootCA.crt"
 $TempCert = "$env:TEMP\ess-rootCA.crt"
 
